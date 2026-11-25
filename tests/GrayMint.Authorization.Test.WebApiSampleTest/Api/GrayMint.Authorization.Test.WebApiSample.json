@@ -1,0 +1,1845 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "GrayMint.Authorization.Test.WebApiSample | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/apps": {
+      "post": {
+        "tags": [
+          "Apps"
+        ],
+        "operationId": "Apps_CreateApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppCreateRequest"
+              }
+            }
+          },
+          "x-name": "createRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/App"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Apps"
+        ],
+        "operationId": "Apps_List",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/App"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/apps/{appId}/customers/{customerId}": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "operationId": "Customers_GetByCustomerId",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/apps/{appId}/items/by-role": {
+      "post": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_CreateByRole",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemCreateRequest"
+              }
+            }
+          },
+          "x-name": "createRequest",
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/apps/{appId}/items/itemId/by-role": {
+      "get": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_GetByRole",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "itemId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/apps/{appId}/items/by-permission": {
+      "post": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_CreateByPermission",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemCreateRequest"
+              }
+            }
+          },
+          "x-name": "createRequest",
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/apps/{appId}/items/itemId/by-permission": {
+      "get": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_GetByPermission",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "itemId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/apps/{appId}/items": {
+      "delete": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_DeleteByPermission",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "itemId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/users/current/apps": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "operationId": "Team_ListCurrentUserApps",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/App"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/users/current/resources": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "List the resources you have a role on",
+        "operationId": "Team_ListCurrentUserResources",
+        "responses": {
+          "200": {
+            "description": "The resources' ids.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/users/current/resources/{resourceId}/permissions": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "List your permissions on a resource",
+        "operationId": "Team_ListCurrentUserPermissions",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The permissions your roles there give you.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/users/{userId}/bot/reset-api-key": {
+      "post": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Give a bot a new API key",
+        "description": "Its old key stops working at once. It takes the permission to change the team of every resource the bot has a\nrole on.",
+        "operationId": "Team_ResetBotApiKey",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The bot's user id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bot's new API key, shown only here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/users/{userId}/bot": {
+      "patch": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Rename a bot",
+        "description": "It takes the permission to change the team of every resource the bot has a role on.",
+        "operationId": "Team_UpdateBot",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The bot's user id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "description": "The bot's new name.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamUpdateBotParam"
+              }
+            }
+          },
+          "required": true,
+          "x-name": "updateParam",
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": "The bot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/resources/{resourceId}/roles": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "List a resource's roles",
+        "operationId": "Team_ListRoles",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The roles a team member can have there.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Role"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/resources/{resourceId}/user-roles": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "List a resource's team",
+        "description": "One item for each role a member has. A person added by email shows only that email until their first request\nto the resource.",
+        "operationId": "Team_ListUserRoles",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "roleId",
+            "in": "query",
+            "description": "Only the members with this role.",
+            "schema": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "x-position": 2
+          },
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "Only this user.",
+            "schema": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "x-position": 3
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Only the users with this id, or whose first name, last name or email starts with it.",
+            "schema": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "x-position": 4
+          },
+          {
+            "name": "isBot",
+            "in": "query",
+            "description": "Only the bots, or only the people.",
+            "schema": {
+              "type": [
+                "null",
+                "boolean"
+              ]
+            },
+            "x-position": 5
+          },
+          {
+            "name": "recordIndex",
+            "in": "query",
+            "description": "How many items to skip.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            },
+            "x-position": 6
+          },
+          {
+            "name": "recordCount",
+            "in": "query",
+            "description": "How many items to return at most.",
+            "schema": {
+              "type": [
+                "null",
+                "integer"
+              ],
+              "format": "int32"
+            },
+            "x-position": 7
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the team.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResultOfTeamUserRole"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/resources/{resourceId}/users/{userId}": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Get a team member",
+        "operationId": "Team_GetUser",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The member's user id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The member, with their roles on the resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamUserOfUserAndRole"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/resources/{resourceId}/users/email:{email}": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Get a team member by their email",
+        "operationId": "Team_GetUserByEmail",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "email",
+            "in": "path",
+            "description": "The member's email.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The member, with their roles on the resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamUserOfUserAndRole"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/resources/{resourceId}/roles/{roleId}/bots": {
+      "post": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Add a bot",
+        "description": "A new bot with the role, for a script or another service to call the API with. The service may not let a bot\nhave an owner's role.",
+        "operationId": "Team_AddNewBot",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "roleId",
+            "in": "path",
+            "description": "The bot's role.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 2
+          }
+        ],
+        "requestBody": {
+          "description": "The bot's name.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamAddBotParam"
+              }
+            }
+          },
+          "required": true,
+          "x-name": "addParam",
+          "x-position": 3
+        },
+        "responses": {
+          "200": {
+            "description": "The bot's API key, shown only here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/resources/{resourceId}/roles/{roleId}/users/email:{email}": {
+      "post": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Add a person by their email",
+        "description": "They are on the team at once, with no invitation to accept, and an email with no account gets one. The team\nsees only the email until their first request to the resource. The role takes the place of their other roles\nthere, unless the service lets a member have several.",
+        "operationId": "Team_AddUserByEmail",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "roleId",
+            "in": "path",
+            "description": "The role to give.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 2
+          },
+          {
+            "name": "email",
+            "in": "path",
+            "description": "The person's email.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 3
+          }
+        ],
+        "requestBody": {
+          "description": "Nothing yet; leave it out.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamAddEmailParam"
+              }
+            }
+          },
+          "x-name": "addParam",
+          "x-position": 4
+        },
+        "responses": {
+          "200": {
+            "description": "Their role on the resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamUserRole"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/resources/{resourceId}/roles/{roleId}/users/{userId}": {
+      "post": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Give a user a role",
+        "description": "A person or a bot with an account. The role takes the place of their other roles on the resource, unless the\nservice lets a member have several. A bot takes the permission to change the team of every resource it has a\nrole on.",
+        "operationId": "Team_AddUser",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "roleId",
+            "in": "path",
+            "description": "The role to give.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 2
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The user's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 3
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Their role on the resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamUserRole"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Take a role away from a user",
+        "description": "An owner can't give up their own owner's role; another owner can take it away.",
+        "operationId": "Team_RemoveUser",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "roleId",
+            "in": "path",
+            "description": "The role to take away.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 2
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The user's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 3
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/system/api-key": {
+      "post": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Get an API key for the service's own administration",
+        "description": "A new bot with the system role that can change teams, from the service's secret. The service may not allow it.",
+        "operationId": "Team_CreateSystemApiKey",
+        "requestBody": {
+          "description": "The service's secret, as a form field.",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The new bot's API key, shown only here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/authentication/current": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Get the signed-in user",
+        "description": "The person or bot the request's access token belongs to. The fields the service keeps for itself are empty.",
+        "operationId": "Authentication_GetCurrentUser",
+        "responses": {
+          "200": {
+            "description": "The signed-in user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/authentication/current/signout-all": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Sign out everywhere",
+        "description": "Every access and refresh token of the signed-in user stops working, the one of this request too.",
+        "operationId": "Authentication_SignOutAll",
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/authentication/current/reset-api-key": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Get a new API key for yourself",
+        "description": "A long-lived access token without a refresh token, for a script that acts as you. Every earlier token of yours\nstops working. The service may not allow users API keys of their own.",
+        "operationId": "Authentication_ResetCurrentUserApiKey",
+        "responses": {
+          "200": {
+            "description": "The new API key, shown only here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/authentication/signin": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Sign in with an ID token",
+        "description": "The ID token comes from one of the service's identity providers, with a verified email, and its account must\nexist already: a new user signs up instead. The account's name and picture follow the token's.",
+        "operationId": "Authentication_SignIn",
+        "requestBody": {
+          "description": "The ID token, and which refresh token to get with the access token.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-name": "request",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "The API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/authentication/signup": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Create an account with an ID token, and sign in",
+        "description": "The account takes the token's verified email, name and picture. The service may not let people sign up\nthemselves.",
+        "operationId": "Authentication_SignUp",
+        "requestBody": {
+          "description": "The ID token, and which refresh token to get with the access token.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-name": "request",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "The API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/authentication/refresh-token": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Get a new access token with a refresh token",
+        "description": "A refresh token works until it expires and its session ends, both set by its type, or until the user signs out\neverywhere.",
+        "operationId": "Authentication_RefreshToken",
+        "requestBody": {
+          "description": "The refresh token.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-name": "request",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "A new API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/authentication/external/google/signin-handler": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Finish a sign-in with Google",
+        "description": "Google's sign-in page sends the browser here with a form of its ID token (`credential`) and `g_csrf_token`.\nThe browser goes on to the service's sign-in page with an ID token of the service's own (`id_token`) and the\nCSRF token (`csrf_token`), to sign in with.",
+        "operationId": "Authentication_GoogleSignInHandler",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/authentication/external/google/signin-url": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Get the address of Google's sign-in page",
+        "description": "After it, Google sends the browser to this service's `external/google/signin-handler`.",
+        "operationId": "Authentication_GetGoogleSignInUrl",
+        "parameters": [
+          {
+            "name": "csrfToken",
+            "in": "query",
+            "description": "A random value that comes back with the sign-in, to show the caller started it.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "nonce",
+            "in": "query",
+            "description": "A value Google puts in its ID token, which ties the token to this sign-in.",
+            "schema": {
+              "type": [
+                "null",
+                "string"
+              ]
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The address to send the browser to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiKey": {
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "description": "The token to send as `Authorization: Bearer <token>`.",
+            "$ref": "#/components/schemas/Token"
+          },
+          "refreshToken": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Token"
+              }
+            ],
+            "description": "The token that gets a new access token when this one expires; none unless the sign-in asked for one."
+          },
+          "userId": {
+            "type": "string",
+            "description": "The id of the user the key belongs to."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An API key: the access token to call the API with, and the refresh token that gets a new one."
+      },
+      "App": {
+        "required": [
+          "appId",
+          "appName"
+        ],
+        "type": "object",
+        "properties": {
+          "appId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "appName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "AppCreateRequest": {
+        "required": [
+          "appName"
+        ],
+        "type": "object",
+        "properties": {
+          "appName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Item": {
+        "required": [
+          "itemName",
+          "itemId"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "itemName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ItemCreateRequest": {
+        "required": [
+          "itemName"
+        ],
+        "type": "object",
+        "properties": {
+          "itemName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ListResultOfTeamUserRole": {
+        "required": [
+          "items",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamUserRole"
+            },
+            "description": "The items of this page."
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "How many items match, on every page together.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a list, and how many items match in all."
+      },
+      "PatchOfString": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The field's new value."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A change to one field, as `{ \"value\": ... }`. Leave the field out to keep its value."
+      },
+      "RefreshTokenRequest": {
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "The refresh token."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A request for a new access token."
+      },
+      "RefreshTokenType": {
+        "enum": [
+          "None",
+          "Web",
+          "App"
+        ],
+        "type": "string",
+        "description": "Which refresh token a sign-in gets, if any.\n\n- `None`: No refresh token: the user signs in again once the access token expires.\n- `Web`: A shorter-lived one, for a browser.\n- `App`: A longer-lived one, for an app the user installed."
+      },
+      "Role": {
+        "required": [
+          "roleId",
+          "roleName"
+        ],
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "description": "The role's id."
+          },
+          "roleName": {
+            "type": "string",
+            "description": "The role's name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the role is for."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A role a team member can have on a resource."
+      },
+      "SignInRequest": {
+        "required": [
+          "idToken",
+          "refreshTokenType"
+        ],
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "description": "The ID token from one of the service's identity providers."
+          },
+          "refreshTokenType": {
+            "description": "Which refresh token to get, if any; none if left out.",
+            "$ref": "#/components/schemas/RefreshTokenType"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A sign-in with an ID token."
+      },
+      "SignUpRequest": {
+        "required": [
+          "idToken",
+          "refreshTokenType"
+        ],
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "description": "The ID token from one of the service's identity providers."
+          },
+          "refreshTokenType": {
+            "description": "Which refresh token to get, if any; none if left out.",
+            "$ref": "#/components/schemas/RefreshTokenType"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A sign-up with an ID token."
+      },
+      "TeamAddBotParam": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The bot's name."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A new bot."
+      },
+      "TeamAddEmailParam": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Nothing yet: kept for options of adding a person by email."
+      },
+      "TeamUpdateBotParam": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PatchOfString"
+              }
+            ],
+            "description": "The bot's new name."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A change to a bot."
+      },
+      "TeamUserOfUserAndRole": {
+        "required": [
+          "user",
+          "roles"
+        ],
+        "type": "object",
+        "properties": {
+          "user": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The member."
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Role"
+            },
+            "description": "Their roles on the resource."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A team member, with their roles on a resource."
+      },
+      "TeamUserRole": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          {
+            "required": [
+              "user"
+            ],
+            "type": "object",
+            "properties": {
+              "user": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/User"
+                  }
+                ],
+                "description": "The member; only their email until their first request to the resource."
+              }
+            },
+            "additionalProperties": false,
+            "description": "A team member's role on a resource, with the member."
+          }
+        ]
+      },
+      "Token": {
+        "required": [
+          "value",
+          "expirationTime",
+          "scheme",
+          "issuedTime"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The token itself."
+          },
+          "expirationTime": {
+            "type": "string",
+            "description": "When it stops working, in UTC.",
+            "format": "date-time"
+          },
+          "scheme": {
+            "type": "string",
+            "description": "The scheme it goes with in the Authorization header, such as `Bearer`."
+          },
+          "issuedTime": {
+            "type": "string",
+            "description": "When it was made, in UTC.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A signed token."
+      },
+      "User": {
+        "required": [
+          "userId",
+          "email",
+          "name",
+          "firstName",
+          "lastName",
+          "pictureUrl",
+          "phone",
+          "createdTime",
+          "accessedTime",
+          "authorizationCode",
+          "isDisabled",
+          "isEmailVerified",
+          "isPhoneVerified",
+          "isBot",
+          "description",
+          "exData"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The user's id."
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The user's email; a bot's is made up."
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The full name, from the identity provider."
+          },
+          "firstName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The first name; a bot's name is here."
+          },
+          "lastName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The last name."
+          },
+          "pictureUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The address of the user's picture."
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The phone number."
+          },
+          "createdTime": {
+            "type": "string",
+            "description": "When the account was made, in UTC.",
+            "format": "date-time"
+          },
+          "accessedTime": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the user last made a request, in UTC. Answers show it for bots only.",
+            "format": "date-time"
+          },
+          "authorizationCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The code every token of the user carries, so changing it ends them all. Answers leave it empty."
+          },
+          "isDisabled": {
+            "type": "boolean",
+            "description": "Whether the account is turned off."
+          },
+          "isEmailVerified": {
+            "type": "boolean",
+            "description": "Whether the email is verified."
+          },
+          "isPhoneVerified": {
+            "type": "boolean",
+            "description": "Whether the phone number is verified."
+          },
+          "isBot": {
+            "type": "boolean",
+            "description": "Whether the user is a bot."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The service's own note on the user. Answers leave it empty."
+          },
+          "exData": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The service's own data on the user. Answers leave it empty."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A user: a person, or a bot that a script or another service calls the API with."
+      },
+      "UserRole": {
+        "required": [
+          "resourceId",
+          "userId",
+          "role",
+          "confirmedTime"
+        ],
+        "type": "object",
+        "properties": {
+          "resourceId": {
+            "type": "string",
+            "description": "The resource's id."
+          },
+          "userId": {
+            "type": "string",
+            "description": "The user's id."
+          },
+          "role": {
+            "description": "The role.",
+            "$ref": "#/components/schemas/Role"
+          },
+          "confirmedTime": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the member first made a request to the resource, in UTC; until then the team sees only their email.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A user's role on a resource."
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Paste your JWT token here. Do not include the 'Bearer' prefix.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Apps"
+    },
+    {
+      "name": "Authentication",
+      "description": "Signing in, and the signed-in user's own account.\n\nAn ID token from one of the service's identity providers is exchanged here for an API key: an access token, sent as\n`Authorization: Bearer <token>` with every other request, and, if asked for, a refresh token that gets a new\none when it expires."
+    },
+    {
+      "name": "Customers"
+    },
+    {
+      "name": "Items"
+    },
+    {
+      "name": "Team"
+    }
+  ]
+}

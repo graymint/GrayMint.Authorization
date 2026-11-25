@@ -16,6 +16,16 @@
     </PackageReference>
   </ItemGroup>
 
+  <PropertyGroup>
+    <!-- the sample's C# client, Api/Api.cs, made on build from its document (GrayMint.Common.OpenApi.ClientGenerator) -->
+    <ApiServerProject>../GrayMint.Authorization.Test.MicroserviceSample/GrayMint.Authorization.Test.MicroserviceSample.csproj</ApiServerProject>
+    <ApiClientNamespace>GrayMint.Common.Test.Api</ApiClientNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GrayMint.Common.OpenApi.ClientGenerator" Version="3.0.1" PrivateAssets="all" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\GrayMint.Authorization.Test.MicroserviceSample\GrayMint.Authorization.Test.MicroserviceSample.csproj" />
   </ItemGroup>

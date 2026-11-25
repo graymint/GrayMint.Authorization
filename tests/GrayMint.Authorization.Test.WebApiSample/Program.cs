@@ -6,6 +6,7 @@ using GrayMint.Authorization.Test.WebApiSample.Security;
 using GrayMint.Common.AspNetCore;
 using GrayMint.Common.OpenApi;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 namespace GrayMint.Authorization.Test.WebApiSample;
 
@@ -53,6 +54,11 @@ public class Program
         services.AddItemServices();
 
         var webApp = builder.Build();
+
+        // the build's OpenAPI tool runs this start-up only to read the endpoints: no database
+        if (Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
+            return;
+
         webApp.UseGrayMintCommonServices(new UseServicesOptions());
         webApp.UseGrayMintOpenApi(new UseOpenApiOptions { RedirectRootToUi = true });
         webApp.UseStaticFiles(new StaticFileOptions());

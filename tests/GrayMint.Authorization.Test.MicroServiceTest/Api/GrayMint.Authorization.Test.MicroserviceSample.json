@@ -1,0 +1,570 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "GrayMint.Authorization.Test.MicroserviceSample | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/apps": {
+      "post": {
+        "tags": [
+          "Apps"
+        ],
+        "operationId": "Apps_CreateApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppCreateRequest"
+              }
+            }
+          },
+          "x-name": "createRequest",
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/App"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Apps"
+        ],
+        "operationId": "Apps_List",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/App"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/apps/{appId}/items": {
+      "post": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_Create",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemCreateRequest"
+              }
+            }
+          },
+          "x-name": "createRequest",
+          "x-position": 2
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_List",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Item"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/apps/{appId}/items/{itemId}": {
+      "get": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_Get",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_Update",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 2
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemUpdateRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-name": "updateRequest",
+          "x-position": 3
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Items"
+        ],
+        "operationId": "Items_Delete",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/authorization/system/api-key": {
+      "post": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "Get an API key for the system",
+        "description": "Takes the service's signing secret and answers with an access token for the system, without a refresh token;\nit lasts as long as the service's access tokens do. Refused unless the service's `AllowSystemApiKey` setting\nis on, as it is in Development when unset.",
+        "operationId": "Authorization_CreateSystemApiKey",
+        "requestBody": {
+          "description": "The service's signing secret, as base64.",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The system's API key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/authorization/system/reset-user-api-key": {
+      "post": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "Get a new API key for a user",
+        "description": "For the system alone. The user gets a new authorization code, so every earlier token of the user stops\nworking, and the answer is the user's new API key.",
+        "operationId": "Authorization_ResetUserApiKey",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "description": "The user whose API key to replace.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The user's new API key, shown only here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/authorization/current/reset-api-key": {
+      "post": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "Get a new API key for yourself",
+        "description": "You get a new authorization code, so every earlier token of yours stops working, the one of this request too,\nand the answer is your new API key. The service's authorization provider may refuse it, as for a caller whose\ncode is in the service's settings.",
+        "operationId": "Authorization_ResetCurrentUserApiKey",
+        "responses": {
+          "200": {
+            "description": "Your new API key, shown only here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiKey": {
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "description": "The token to send as `Authorization: Bearer <token>`.",
+            "$ref": "#/components/schemas/Token"
+          },
+          "refreshToken": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Token"
+              }
+            ],
+            "description": "The token that gets a new access token when this one expires; none unless the sign-in asked for one."
+          },
+          "userId": {
+            "type": "string",
+            "description": "The id of the user the key belongs to."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An API key: the access token to call the API with, and the refresh token that gets a new one."
+      },
+      "App": {
+        "required": [
+          "appId",
+          "appName"
+        ],
+        "type": "object",
+        "properties": {
+          "appId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "appName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "AppCreateRequest": {
+        "required": [
+          "appName"
+        ],
+        "type": "object",
+        "properties": {
+          "appName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Item": {
+        "required": [
+          "itemName",
+          "itemId"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "itemName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ItemCreateRequest": {
+        "required": [
+          "itemName"
+        ],
+        "type": "object",
+        "properties": {
+          "itemName": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ItemUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "itemName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "Token": {
+        "required": [
+          "value",
+          "expirationTime",
+          "scheme",
+          "issuedTime"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The token itself."
+          },
+          "expirationTime": {
+            "type": "string",
+            "description": "When it stops working, in UTC.",
+            "format": "date-time"
+          },
+          "scheme": {
+            "type": "string",
+            "description": "The scheme it goes with in the Authorization header, such as `Bearer`."
+          },
+          "issuedTime": {
+            "type": "string",
+            "description": "When it was made, in UTC.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A signed token."
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Paste your JWT token here. Do not include the 'Bearer' prefix.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Apps"
+    },
+    {
+      "name": "Authorization",
+      "description": "API keys, whose access token every other request takes.\n\nThe access token is sent as `Authorization: Bearer <token>`. The system, the caller that holds the service's\nsigning secret, signs its own tokens with it or gets one here. A token carries its user's authorization code, so a\nnew code ends every earlier token of that user."
+    },
+    {
+      "name": "Items"
+    }
+  ]
+}

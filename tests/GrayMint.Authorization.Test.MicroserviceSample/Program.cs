@@ -5,6 +5,7 @@ using GrayMint.Authorization.Test.MicroserviceSample.Services;
 using GrayMint.Common.AspNetCore;
 using GrayMint.Common.OpenApi;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection;
 
 namespace GrayMint.Authorization.Test.MicroserviceSample
 {
@@ -34,6 +35,11 @@ namespace GrayMint.Authorization.Test.MicroserviceSample
             services.AddItemServices();
 
             var webApp = builder.Build();
+
+            // the build's OpenAPI tool runs this start-up only to read the endpoints: no database
+            if (Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider")
+                return;
+
             webApp.UseGrayMintCommonServices(new UseServicesOptions());
             webApp.UseGrayMintOpenApi(new UseOpenApiOptions { RedirectRootToUi = true });
             // Database first: EnsureCreated creates the database itself on a fresh machine, and the
