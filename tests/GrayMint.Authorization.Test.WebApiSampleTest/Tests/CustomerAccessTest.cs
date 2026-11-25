@@ -3,9 +3,9 @@ using System.Text.Json;
 using GrayMint.Authorization.Abstractions;
 using GrayMint.Authorization.Authentications;
 using GrayMint.Authorization.PermissionAuthorizations;
+using GrayMint.Authorization.Test.WebApiSample.Client;
 using GrayMint.Authorization.Test.WebApiSample.Security;
 using GrayMint.Authorization.Test.WebApiSampleTest.Helper;
-using GrayMint.Common.Test.Api;
 using GrayMint.Common.Utils;
 using Microsoft.Extensions.DependencyInjection;
 

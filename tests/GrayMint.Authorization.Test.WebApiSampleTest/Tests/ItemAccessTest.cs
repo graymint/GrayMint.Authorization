@@ -1,7 +1,7 @@
 using System.Net;
+using GrayMint.Authorization.Test.WebApiSample.Client;
 using GrayMint.Authorization.Test.WebApiSample.Security;
 using GrayMint.Authorization.Test.WebApiSampleTest.Helper;
-using GrayMint.Common.Test.Api;
 using GrayMint.Common.Utils;
 
 namespace GrayMint.Authorization.Test.WebApiSampleTest.Tests;

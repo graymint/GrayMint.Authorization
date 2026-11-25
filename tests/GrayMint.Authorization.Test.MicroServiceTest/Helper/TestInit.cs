@@ -1,13 +1,13 @@
 using System.Net.Http.Headers;
 using GrayMint.Authorization.Test.ItemServices.Persistence;
 using GrayMint.Authorization.Test.MicroserviceSample;
-using GrayMint.Common.Test.Api;
+using GrayMint.Authorization.Test.MicroserviceSample.Client;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using ApiKey = GrayMint.Common.Test.Api.ApiKey;
+using ApiKey = GrayMint.Authorization.Test.MicroserviceSample.Client.ApiKey;
 
 namespace GrayMint.Authorization.Test.MicroServiceTest.Helper;
 

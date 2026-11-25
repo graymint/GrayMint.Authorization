@@ -1,6 +1,6 @@
 using System.Net;
+using GrayMint.Authorization.Test.MicroserviceSample.Client;
 using GrayMint.Authorization.Test.MicroServiceTest.Helper;
-using GrayMint.Common.Test.Api;
 using GrayMint.Common.Utils;
 
 namespace GrayMint.Authorization.Test.MicroServiceTest.Tests;

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<!-- the sample's C# client, made on build from its document (GrayMint.Common.OpenApi.ClientGenerator) -->
+		<ApiServerProject>../GrayMint.Authorization.Test.WebApiSample/GrayMint.Authorization.Test.WebApiSample.csproj</ApiServerProject>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="GrayMint.Common" Version="3.0.1" />
+		<PackageReference Include="GrayMint.Common.OpenApi.ClientGenerator" Version="3.0.4" PrivateAssets="all" />
+	</ItemGroup>
+</Project>

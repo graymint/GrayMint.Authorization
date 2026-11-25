@@ -27,9 +27,11 @@
   <Folder Name="/tests/">
     <Project Path="tests/GrayMint.Authorization.Test.ItemServices/GrayMint.Authorization.Test.ItemServices.csproj" />
     <Project Path="tests/GrayMint.Authorization.Test.MicroserviceSample/GrayMint.Authorization.Test.MicroserviceSample.csproj" />
+    <Project Path="tests/GrayMint.Authorization.Test.MicroserviceSample.Client/GrayMint.Authorization.Test.MicroserviceSample.Client.csproj" />
     <Project Path="tests/GrayMint.Authorization.Test.MicroServiceTest/GrayMint.Authorization.Test.MicroServiceTest.csproj" />
     <Project Path="tests/GrayMint.Authorization.Test.OpenIdAuthenticationTest/GrayMint.Authorization.Test.OpenIdAuthenticationTest.csproj" />
     <Project Path="tests/GrayMint.Authorization.Test.WebApiSample/GrayMint.Authorization.Test.WebApiSample.csproj" />
+    <Project Path="tests/GrayMint.Authorization.Test.WebApiSample.Client/GrayMint.Authorization.Test.WebApiSample.Client.csproj" />
     <Project Path="tests/GrayMint.Authorization.Test.WebApiSampleTest/GrayMint.Authorization.Test.WebApiSampleTest.csproj" />
   </Folder>
 </Solution>

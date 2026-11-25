@@ -7,9 +7,9 @@ using GrayMint.Authorization.RoleManagement.ResourceProviders.Dtos;
 using GrayMint.Authorization.RoleManagement.RoleProviders.Dtos;
 using GrayMint.Authorization.Test.ItemServices.Persistence;
 using GrayMint.Authorization.Test.WebApiSample;
+using GrayMint.Authorization.Test.WebApiSample.Client;
 using GrayMint.Authorization.UserManagement.Abstractions;
 using GrayMint.Authorization.UserManagement.UserProviders;
-using GrayMint.Common.Test.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -19,8 +19,8 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
-using ApiKey = GrayMint.Common.Test.Api.ApiKey;
-using RefreshTokenType = GrayMint.Common.Test.Api.RefreshTokenType;
+using ApiKey = GrayMint.Authorization.Test.WebApiSample.Client.ApiKey;
+using RefreshTokenType = GrayMint.Authorization.Test.WebApiSample.Client.RefreshTokenType;
 
 namespace GrayMint.Authorization.Test.WebApiSampleTest.Helper;
 

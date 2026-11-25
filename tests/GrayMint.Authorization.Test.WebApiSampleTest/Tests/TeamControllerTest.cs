@@ -1,11 +1,11 @@
 using System.Net;
 using System.Security.Claims;
+using GrayMint.Authorization.Test.WebApiSample.Client;
 using GrayMint.Authorization.Test.WebApiSample.Security;
 using GrayMint.Authorization.Test.WebApiSampleTest.Helper;
 using GrayMint.Authorization.UserManagement.UserProviders;
 using GrayMint.Common.ApiClients;
 using GrayMint.Common.Exceptions;
-using GrayMint.Common.Test.Api;
 using GrayMint.Common.Utils;
 using Microsoft.Extensions.DependencyInjection;
 using UserCreateRequest = GrayMint.Authorization.UserManagement.Abstractions.UserCreateRequest;
