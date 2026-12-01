@@ -59,6 +59,12 @@ public class AwsCognitoTest : TestBase
         var apiKey = await testInit.AuthenticationClient.SignInAsync(new SignInRequest { IdToken = idToken });
 
         testInit.SetApiKey(apiKey);
+
+        // the system role waits for the tester's answer, given once
+        var invitations = await testInit.TeamClient.ListCurrentUserInvitationsAsync();
+        if (invitations.Any(x => x.ResourceId == TestInit.RootResourceId))
+            await testInit.TeamClient.AcceptInvitationAsync(TestInit.RootResourceId, Roles.SystemAdmin.RoleId);
+
         await testInit.AppsClient.ListAsync();
     }
 

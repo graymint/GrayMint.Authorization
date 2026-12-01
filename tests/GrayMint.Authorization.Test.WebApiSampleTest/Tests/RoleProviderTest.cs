@@ -18,8 +18,9 @@ public class RoleProviderTest : TestBase
         var user = await testInit.UserProvider.Create(new UserCreateRequest { Email = TestInit.NewEmail() }, TestCt);
         var roleProvider = testInit.Scope.ServiceProvider.GetRequiredService<IRoleProvider>();
         var resource1 = Guid.NewGuid().ToString();
-        await roleProvider.AddUserRole(resource1, Roles.AppAdmin.RoleId, user.UserId, TestCt);
-        await roleProvider.AddUserRole(Guid.NewGuid().ToString(), Roles.AppAdmin.RoleId, user.UserId, TestCt);
+        await roleProvider.AddUserRole(resource1, Roles.AppAdmin.RoleId, user.UserId, isAccepted: true, TestCt);
+        await roleProvider.AddUserRole(Guid.NewGuid().ToString(), Roles.AppAdmin.RoleId, user.UserId, isAccepted: true,
+            TestCt);
 
         // a full page of one resource's roles counts that resource's, not all of the user's
         var userRoles = await roleProvider.GetUserRoles(
@@ -59,8 +60,8 @@ public class RoleProviderTest : TestBase
         // Add the user to roles
         var resource1 = Guid.NewGuid().ToString();
         var resource2 = Guid.NewGuid().ToString();
-        await roleProvider.AddUserRole(resource1, role.RoleId, user.UserId, TestCt);
-        await roleProvider.AddUserRole(resource2, role.RoleId, user.UserId, TestCt);
+        await roleProvider.AddUserRole(resource1, role.RoleId, user.UserId, isAccepted: true, TestCt);
+        await roleProvider.AddUserRole(resource2, role.RoleId, user.UserId, isAccepted: true, TestCt);
 
         // Check user Roles
         var userRoles = await roleProvider.GetUserRoles(new UserRoleCriteria { UserId = user.UserId }, TestCt);
@@ -104,7 +105,7 @@ public class RoleProviderTest : TestBase
         var otherFormId = Guid.Parse(bot.UserId).ToString("N").ToUpperInvariant();
         var resourceId = Guid.NewGuid().ToString();
         var roleProvider = testInit.Scope.ServiceProvider.GetRequiredService<IRoleProvider>();
-        await roleProvider.AddUserRole(resourceId, Roles.AppReader.RoleId, otherFormId, TestCt);
+        await roleProvider.AddUserRole(resourceId, Roles.AppReader.RoleId, otherFormId, isAccepted: true, TestCt);
 
         var resourceIds = await testInit.TeamClient.ListCurrentUserResourcesAsync();
         Assert.Contains(resourceId, resourceIds);
@@ -149,9 +150,10 @@ public class RoleProviderTest : TestBase
 
         // Add the user to roles
         var roleProvider = testInit.Scope.ServiceProvider.GetRequiredService<IRoleProvider>();
-        await roleProvider.AddUserRole(AuthorizationConstants.RootResourceId, systemRole.RoleId, user.UserId, TestCt);
-        await roleProvider.AddUserRole("1", role1.RoleId, user.UserId, TestCt);
-        await roleProvider.AddUserRole("1", role2.RoleId, user.UserId, TestCt);
+        await roleProvider.AddUserRole(AuthorizationConstants.RootResourceId, systemRole.RoleId, user.UserId,
+            isAccepted: true, TestCt);
+        await roleProvider.AddUserRole("1", role1.RoleId, user.UserId, isAccepted: true, TestCt);
+        await roleProvider.AddUserRole("1", role2.RoleId, user.UserId, isAccepted: true, TestCt);
 
         // check authorization code
         var identity = new ClaimsIdentity();

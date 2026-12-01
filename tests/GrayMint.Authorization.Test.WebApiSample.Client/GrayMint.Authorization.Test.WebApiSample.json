@@ -385,6 +385,7 @@
           "Team"
         ],
         "summary": "List the resources you have a role on",
+        "description": "The roles assigned to you and accepted; not the resources under them, which they reach, and not your\ninvitations.",
         "operationId": "Team_ListCurrentUserResources",
         "responses": {
           "200": {
@@ -856,7 +857,7 @@
           "Team"
         ],
         "summary": "Add a person by their email",
-        "description": "They are on the team at once, with no invitation to accept, and an email with no account gets one. The team\nsees only the email until their first request to the resource. The role takes the place of their other roles\nthere, unless the service lets a member have several.",
+        "description": "They are invited: the role gives them nothing until they accept it, signed in, and an email with no account gets\none. The team sees only the email until then. The role takes the place of their other roles there, unless the\nservice lets a member have several; one who accepted a role there, or on a resource above it, needs to accept no\nnew one.",
         "operationId": "Team_AddUserByEmail",
         "parameters": [
           {
@@ -927,7 +928,7 @@
           "Team"
         ],
         "summary": "Give a user a role",
-        "description": "A person or a bot with an account. The role takes the place of their other roles on the resource, unless the\nservice lets a member have several. A bot takes the permission to change the team of every resource it has a\nrole on.",
+        "description": "A person or a bot with an account. A person given it by someone else is invited: the role gives nothing until\nthey accept it, unless they accepted a role on the resource, or on one above it, before. The role takes the\nplace of their other roles on the resource, unless the service lets a member have several; it can't take the\nresource's last owner. A bot takes the permission to change the team of every resource it has a role on.",
         "operationId": "Team_AddUser",
         "parameters": [
           {
@@ -984,7 +985,7 @@
           "Team"
         ],
         "summary": "Take a role away from a user",
-        "description": "An owner can't give up their own owner's role; another owner can take it away.",
+        "description": "Not the resource's last owner's: every resource keeps an accepted owner, on it or on a resource above it. The\nlast owner makes someone else an owner first, or deletes the resource.",
         "operationId": "Team_RemoveUser",
         "parameters": [
           {
@@ -1016,6 +1017,159 @@
               "type": "string"
             },
             "x-position": 3
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/users/current/invitations": {
+      "get": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "List your invitations",
+        "description": "The roles someone gave you that you haven't accepted: each gives you nothing until you accept it.",
+        "operationId": "Team_ListCurrentUserInvitations",
+        "responses": {
+          "200": {
+            "description": "Your invitations, each a role on a resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamUserRole"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/users/current/invitations/{resourceId}/roles/{roleId}/accept": {
+      "post": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Accept an invitation",
+        "description": "That role on that resource, as it stands: one changed since you saw it is not found, and you see it again.",
+        "operationId": "Team_AcceptInvitation",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "roleId",
+            "in": "path",
+            "description": "The role you were invited to.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your role on the resource, accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamUserRole"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/users/current/invitations/{resourceId}/roles/{roleId}": {
+      "delete": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Decline an invitation",
+        "description": "The invitation goes; a role you accepted on the resource stays.",
+        "operationId": "Team_DeclineInvitation",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
+          },
+          {
+            "name": "roleId",
+            "in": "path",
+            "description": "The role you were invited to.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/team/users/current/resources/{resourceId}": {
+      "delete": {
+        "tags": [
+          "Team"
+        ],
+        "summary": "Leave a resource's team",
+        "description": "Every role you have on it goes. Not for its last owner, who makes someone else an owner first or deletes the\nresource; not for the system's roles, which its admins change.",
+        "operationId": "Team_LeaveResource",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "description": "The resource's id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "x-position": 1
           }
         ],
         "responses": {
@@ -1807,7 +1961,7 @@
               "null",
               "string"
             ],
-            "description": "When the member first made a request to the resource, in UTC; until then the team sees only their email.",
+            "description": "When the member accepted the role, in UTC. Null while it is an invitation: until it is accepted it gives no\npermission, and the team sees only the member's email.",
             "format": "date-time"
           }
         },

@@ -28,14 +28,21 @@ public abstract class TeamControllerBase<TUser, TUserRole, TRole>(TeamService te
     /// <summary>
     /// List the resources you have a role on
     /// </summary>
+    /// <remarks>
+    /// The roles assigned to you and accepted; not the resources under them, which they reach, and not your
+    /// invitations.
+    /// </remarks>
     /// <returns>The resources' ids.</returns>
     [Authorize]
     [HttpGet("users/current/resources")]
     public async Task<IEnumerable<string>> ListCurrentUserResources(CancellationToken cancellationToken)
     {
+        // the roles assigned to you and accepted, never what you reach through a resource above: an invitation is
+        // listed apart (ListCurrentUserInvitations), and a big tree is never walked
         var userId = await teamService.GetUserId(User, cancellationToken);
         var userRoles = await teamService.GetUserRoles(userId: userId, cancellationToken: cancellationToken);
         var resourceIds = userRoles.Items
+            .Where(x => x.ConfirmedTime != null)
             .Select(x => x.ResourceId)
             .Distinct();
 
@@ -215,9 +222,10 @@ public abstract class TeamControllerBase<TUser, TUserRole, TRole>(TeamService te
     /// Add a person by their email
     /// </summary>
     /// <remarks>
-    /// They are on the team at once, with no invitation to accept, and an email with no account gets one. The team
-    /// sees only the email until their first request to the resource. The role takes the place of their other roles
-    /// there, unless the service lets a member have several.
+    /// They are invited: the role gives them nothing until they accept it, signed in, and an email with no account gets
+    /// one. The team sees only the email until then. The role takes the place of their other roles there, unless the
+    /// service lets a member have several; one who accepted a role there, or on a resource above it, needs to accept no
+    /// new one.
     /// </remarks>
     /// <param name="resourceId">The resource's id.</param>
     /// <param name="roleId">The role to give.</param>
@@ -244,9 +252,10 @@ public abstract class TeamControllerBase<TUser, TUserRole, TRole>(TeamService te
     /// Give a user a role
     /// </summary>
     /// <remarks>
-    /// A person or a bot with an account. The role takes the place of their other roles on the resource, unless the
-    /// service lets a member have several. A bot takes the permission to change the team of every resource it has a
-    /// role on.
+    /// A person or a bot with an account. A person given it by someone else is invited: the role gives nothing until
+    /// they accept it, unless they accepted a role on the resource, or on one above it, before. The role takes the
+    /// place of their other roles on the resource, unless the service lets a member have several; it can't take the
+    /// resource's last owner. A bot takes the permission to change the team of every resource it has a role on.
     /// </remarks>
     /// <param name="resourceId">The resource's id.</param>
     /// <param name="roleId">The role to give.</param>
@@ -257,9 +266,8 @@ public abstract class TeamControllerBase<TUser, TUserRole, TRole>(TeamService te
     public async Task<TUserRole> AddUser(string resourceId, string roleId, string userId,
         CancellationToken cancellationToken)
     {
-        await VerifyWritePermissionOnRole(resourceId, roleId);
         // any user may be added to a resource, so the user needs no write check; a bot does, below
-        await VerifyAppOwnerPolicy(resourceId, userId, roleId, true, cancellationToken);
+        await VerifyWritePermissionOnRole(resourceId, roleId);
 
         // check write permission on bot; the answers tell no one, a bot out of reach and a person apart, left so:
         // ids are random, so only someone who shared a team with that person knows one, and saw them there
@@ -276,7 +284,8 @@ public abstract class TeamControllerBase<TUser, TUserRole, TRole>(TeamService te
     /// Take a role away from a user
     /// </summary>
     /// <remarks>
-    /// An owner can't give up their own owner's role; another owner can take it away.
+    /// Not the resource's last owner's: every resource keeps an accepted owner, on it or on a resource above it. The
+    /// last owner makes someone else an owner first, or deletes the resource.
     /// </remarks>
     /// <param name="resourceId">The resource's id.</param>
     /// <param name="roleId">The role to take away.</param>
@@ -287,8 +296,85 @@ public abstract class TeamControllerBase<TUser, TUserRole, TRole>(TeamService te
     {
         await VerifyWritePermissionOnRole(resourceId, roleId);
         await VerifyWritePermissionOnUser(resourceId, userId, cancellationToken);
-        await VerifyAppOwnerPolicy(resourceId, userId, roleId, false, cancellationToken);
         await teamService.RemoveUser(ToResourceId(resourceId), roleId, userId, cancellationToken);
+    }
+
+    /// <summary>
+    /// List your invitations
+    /// </summary>
+    /// <remarks>
+    /// The roles someone gave you that you haven't accepted: each gives you nothing until you accept it.
+    /// </remarks>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>Your invitations, each a role on a resource.</returns>
+    [HttpGet("users/current/invitations")]
+    public async Task<IEnumerable<TUserRole>> ListCurrentUserInvitations(CancellationToken cancellationToken)
+    {
+        var userId = await teamService.GetUserId(User, cancellationToken);
+        var invitations = await teamService.GetInvitations(userId, cancellationToken);
+        return invitations.Select(x => ToDto(new TeamUserRole {
+            ResourceId = x.ResourceId,
+            UserId = x.UserId,
+            Role = x.Role,
+            ConfirmedTime = x.ConfirmedTime,
+            User = null
+        }));
+    }
+
+    /// <summary>
+    /// Accept an invitation
+    /// </summary>
+    /// <remarks>
+    /// That role on that resource, as it stands: one changed since you saw it is not found, and you see it again.
+    /// </remarks>
+    /// <param name="resourceId">The resource's id.</param>
+    /// <param name="roleId">The role you were invited to.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>Your role on the resource, accepted.</returns>
+    [HttpPost("users/current/invitations/{resourceId}/roles/{roleId}/accept")]
+    public async Task<TUserRole> AcceptInvitation(string resourceId, string roleId, CancellationToken cancellationToken)
+    {
+        var userId = await teamService.GetUserId(User, cancellationToken);
+        var userRole = await teamService.AcceptInvitation(ToResourceId(resourceId), roleId, userId, cancellationToken);
+        return ToDto(new TeamUserRole {
+            ResourceId = userRole.ResourceId,
+            UserId = userRole.UserId,
+            Role = userRole.Role,
+            ConfirmedTime = userRole.ConfirmedTime,
+            User = null
+        });
+    }
+
+    /// <summary>
+    /// Decline an invitation
+    /// </summary>
+    /// <remarks>
+    /// The invitation goes; a role you accepted on the resource stays.
+    /// </remarks>
+    /// <param name="resourceId">The resource's id.</param>
+    /// <param name="roleId">The role you were invited to.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    [HttpDelete("users/current/invitations/{resourceId}/roles/{roleId}")]
+    public async Task DeclineInvitation(string resourceId, string roleId, CancellationToken cancellationToken)
+    {
+        var userId = await teamService.GetUserId(User, cancellationToken);
+        await teamService.DeclineInvitation(ToResourceId(resourceId), roleId, userId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Leave a resource's team
+    /// </summary>
+    /// <remarks>
+    /// Every role you have on it goes. Not for its last owner, who makes someone else an owner first or deletes the
+    /// resource; not for the system's roles, which its admins change.
+    /// </remarks>
+    /// <param name="resourceId">The resource's id.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    [HttpDelete("users/current/resources/{resourceId}")]
+    public async Task LeaveResource(string resourceId, CancellationToken cancellationToken)
+    {
+        var userId = await teamService.GetUserId(User, cancellationToken);
+        await teamService.LeaveResource(ToResourceId(resourceId), userId, cancellationToken);
     }
 
     /// <summary>
@@ -341,13 +427,6 @@ public abstract class TeamControllerBase<TUser, TUserRole, TRole>(TeamService te
     protected Task VerifyWritePermissionOnRole(string resourceId, string roleId)
     {
         return teamService.VerifyWritePermissionOnRole(User, ToResourceId(resourceId), roleId);
-    }
-
-    protected Task VerifyAppOwnerPolicy(string resourceId, string userId, string targetRoleId, bool isAdding,
-        CancellationToken cancellationToken)
-    {
-        return teamService.VerifyAppOwnerPolicy(User, ToResourceId(resourceId), userId, targetRoleId, isAdding,
-            cancellationToken);
     }
 
     protected string GetRootResourceId()

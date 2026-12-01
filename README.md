@@ -45,7 +45,24 @@ dotnet add package GrayMint.Authorization
 
 Every access token carries an `authorization_code` claim, checked on each request so that the token can be revoked; a token without one is refused. A token meant to outlive any revocation, such as a customer token, carries `*`.
 
-A person added to a resource by email shows to its team by email only until their first request to that resource, so adding an email shows the team nothing of that person's profile. Bots, which the team's own admins create, show in full. Removing someone's last role deletes a bot, or an account an email add made that was never used, but never a person who has signed in.
+A role a person is given by someone else is an invitation: it gives no permission until they accept it, signed in (`api/team/users/current/invitations` lists them; each is accepted or declined on its own, as it stands, so one changed meanwhile is shown again). Until then the team sees that person by the email they were added by only, so adding an email shows the team nothing of their profile. No answer is asked of a bot, which the team's own admins create and which shows in full; of a person who gives themselves a role; of the app's own code (a team service call with no caller); or of a person who accepted a role on that resource, or on a resource above it below the root: a promotion, or a role on a resource under a team they joined. A person leaves a resource's team with `DELETE api/team/users/current/resources/{resourceId}`. Removing someone's last role deletes a bot, or an account an email add made that was never used, but never a person who has signed in. "My resources" (`api/team/users/current/resources`) lists the resources where the person holds an accepted role, never those they reach through one above.
+
+Every resource keeps an accepted owner (a role with `RoleWriteOwner`), on it or on a resource above it below the root: its last owner can't leave, be removed, be given a lesser role or be deleted, and makes someone else an owner first, or deletes the resource. Each team change is read and written in one serializable transaction (`IRoleProvider.ChangeUserRoles`), so two at once can't both take the last owner, and a change that is refused leaves every role as it was. The root has no owner, and a resource that has no owner role at all is outside the rule. A team change is never made inside another transaction of the role database (refused): its isolation and commit are its own. The tree is read beside the change, not in its transaction, so move a resource to another parent while its team is quiet, as a migration does; and an account deleted at the very moment someone gives it a role can keep that role, a window a moment wide that the deletion's second sweep of its roles narrows. `TeamService` keeps it, so the app's own calls to it do too; the role provider's primitives under it (`AddUserRole`, `RemoveUserRoles`) don't, as deleting a resource takes its roles with it. Deleting a user takes their roles too.
+
+Upgrading to 5.0: a role nobody accepted gives nothing now, where a member's first request used to confirm it. Accept the roles already given once, before 5.0 first starts; run later, this would accept real invitations. Remove the roles of users deleted before 5.0 too, which deleting a user left behind, or an account that is gone would still count as an owner:
+
+```sql
+-- SQL Server
+UPDATE [gmrole].[UserRoles] SET [ConfirmedTime] = SYSUTCDATETIME() WHERE [ConfirmedTime] IS NULL
+DELETE FROM [gmrole].[UserRoles] WHERE [UserId] NOT IN (SELECT [UserId] FROM [gmuser].[Users])
+-- PostgreSQL
+UPDATE gmrole."UserRoles" SET "ConfirmedTime" = now() WHERE "ConfirmedTime" IS NULL;
+DELETE FROM gmrole."UserRoles" WHERE "UserId" NOT IN (SELECT "UserId" FROM gmuser."Users");
+```
+
+The two databases are one where the role and user providers share a connection; where they don't, run the second statement with the deleted users' ids.
+
+5.0 also drops `TeamControllerOptions.AllowOwnerSelfRemove` (the owner rule above replaces it), and `IRoleProvider.AddUserRole` takes whether the role is accepted, beside the new `AcceptUserRole`.
 
 Upgrading an existing SQL Server database: the role provider creates missing tables, not missing columns, so add `ConfirmedTime` before the new version starts. The members already on a team are confirmed once, with the column, so they keep showing in full:
 

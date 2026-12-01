@@ -1229,6 +1229,10 @@ namespace GrayMint.Authorization.Test.WebApiSample.Client
         /// <summary>
         /// List the resources you have a role on
         /// </summary>
+        /// <remarks>
+        /// The roles assigned to you and accepted; not the resources under them, which they reach, and not your
+        /// <br/>invitations.
+        /// </remarks>
         /// <returns>The resources' ids.</returns>
         /// <exception cref="GrayMint.Common.ApiClients.ApiException">A server side error occurred.</exception>
         public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<string>> ListCurrentUserResourcesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
@@ -2024,9 +2028,10 @@ namespace GrayMint.Authorization.Test.WebApiSample.Client
         /// Add a person by their email
         /// </summary>
         /// <remarks>
-        /// They are on the team at once, with no invitation to accept, and an email with no account gets one. The team
-        /// <br/>sees only the email until their first request to the resource. The role takes the place of their other roles
-        /// <br/>there, unless the service lets a member have several.
+        /// They are invited: the role gives them nothing until they accept it, signed in, and an email with no account gets
+        /// <br/>one. The team sees only the email until then. The role takes the place of their other roles there, unless the
+        /// <br/>service lets a member have several; one who accepted a role there, or on a resource above it, needs to accept no
+        /// <br/>new one.
         /// </remarks>
         /// <param name="resourceId">The resource's id.</param>
         /// <param name="roleId">The role to give.</param>
@@ -2125,9 +2130,10 @@ namespace GrayMint.Authorization.Test.WebApiSample.Client
         /// Give a user a role
         /// </summary>
         /// <remarks>
-        /// A person or a bot with an account. The role takes the place of their other roles on the resource, unless the
-        /// <br/>service lets a member have several. A bot takes the permission to change the team of every resource it has a
-        /// <br/>role on.
+        /// A person or a bot with an account. A person given it by someone else is invited: the role gives nothing until
+        /// <br/>they accept it, unless they accepted a role on the resource, or on one above it, before. The role takes the
+        /// <br/>place of their other roles on the resource, unless the service lets a member have several; it can't take the
+        /// <br/>resource's last owner. A bot takes the permission to change the team of every resource it has a role on.
         /// </remarks>
         /// <param name="resourceId">The resource's id.</param>
         /// <param name="roleId">The role to give.</param>
@@ -2222,7 +2228,8 @@ namespace GrayMint.Authorization.Test.WebApiSample.Client
         /// Take a role away from a user
         /// </summary>
         /// <remarks>
-        /// An owner can't give up their own owner's role; another owner can take it away.
+        /// Not the resource's last owner's: every resource keeps an accepted owner, on it or on a resource above it. The
+        /// <br/>last owner makes someone else an owner first, or deletes the resource.
         /// </remarks>
         /// <param name="resourceId">The resource's id.</param>
         /// <param name="roleId">The role to take away.</param>
@@ -2256,6 +2263,330 @@ namespace GrayMint.Authorization.Test.WebApiSample.Client
                     urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(roleId, System.Globalization.CultureInfo.InvariantCulture)));
                     urlBuilder_.Append("/users/");
                     urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(userId, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    await PrepareRequestAsync(client_, request_, urlBuilder_, cancellationToken).ConfigureAwait(false);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    await PrepareRequestAsync(client_, request_, url_, cancellationToken).ConfigureAwait(false);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        await ProcessResponseAsync(client_, response_, cancellationToken).ConfigureAwait(false);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            return;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new GrayMint.Common.ApiClients.ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// List your invitations
+        /// </summary>
+        /// <remarks>
+        /// The roles someone gave you that you haven't accepted: each gives you nothing until you accept it.
+        /// </remarks>
+        /// <returns>Your invitations, each a role on a resource.</returns>
+        /// <exception cref="GrayMint.Common.ApiClients.ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<TeamUserRole>> ListCurrentUserInvitationsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/team/users/current/invitations"
+                    urlBuilder_.Append("api/team/users/current/invitations");
+
+                    await PrepareRequestAsync(client_, request_, urlBuilder_, cancellationToken).ConfigureAwait(false);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    await PrepareRequestAsync(client_, request_, url_, cancellationToken).ConfigureAwait(false);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        await ProcessResponseAsync(client_, response_, cancellationToken).ConfigureAwait(false);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<System.Collections.Generic.ICollection<TeamUserRole>>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new GrayMint.Common.ApiClients.ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new GrayMint.Common.ApiClients.ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Accept an invitation
+        /// </summary>
+        /// <remarks>
+        /// That role on that resource, as it stands: one changed since you saw it is not found, and you see it again.
+        /// </remarks>
+        /// <param name="resourceId">The resource's id.</param>
+        /// <param name="roleId">The role you were invited to.</param>
+        /// <returns>Your role on the resource, accepted.</returns>
+        /// <exception cref="GrayMint.Common.ApiClients.ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<TeamUserRole> AcceptInvitationAsync(string resourceId, string roleId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            if (resourceId == null)
+                throw new System.ArgumentNullException("resourceId");
+
+            if (roleId == null)
+                throw new System.ArgumentNullException("roleId");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Content = new System.Net.Http.StringContent(string.Empty, System.Text.Encoding.UTF8, "application/json");
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/team/users/current/invitations/{resourceId}/roles/{roleId}/accept"
+                    urlBuilder_.Append("api/team/users/current/invitations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(resourceId, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/roles/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(roleId, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/accept");
+
+                    await PrepareRequestAsync(client_, request_, urlBuilder_, cancellationToken).ConfigureAwait(false);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    await PrepareRequestAsync(client_, request_, url_, cancellationToken).ConfigureAwait(false);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        await ProcessResponseAsync(client_, response_, cancellationToken).ConfigureAwait(false);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<TeamUserRole>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new GrayMint.Common.ApiClients.ApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new GrayMint.Common.ApiClients.ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Decline an invitation
+        /// </summary>
+        /// <remarks>
+        /// The invitation goes; a role you accepted on the resource stays.
+        /// </remarks>
+        /// <param name="resourceId">The resource's id.</param>
+        /// <param name="roleId">The role you were invited to.</param>
+        /// <exception cref="GrayMint.Common.ApiClients.ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task DeclineInvitationAsync(string resourceId, string roleId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            if (resourceId == null)
+                throw new System.ArgumentNullException("resourceId");
+
+            if (roleId == null)
+                throw new System.ArgumentNullException("roleId");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("DELETE");
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/team/users/current/invitations/{resourceId}/roles/{roleId}"
+                    urlBuilder_.Append("api/team/users/current/invitations/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(resourceId, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append("/roles/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(roleId, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    await PrepareRequestAsync(client_, request_, urlBuilder_, cancellationToken).ConfigureAwait(false);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    await PrepareRequestAsync(client_, request_, url_, cancellationToken).ConfigureAwait(false);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        await ProcessResponseAsync(client_, response_, cancellationToken).ConfigureAwait(false);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            return;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new GrayMint.Common.ApiClients.ApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <summary>
+        /// Leave a resource's team
+        /// </summary>
+        /// <remarks>
+        /// Every role you have on it goes. Not for its last owner, who makes someone else an owner first or deletes the
+        /// <br/>resource; not for the system's roles, which its admins change.
+        /// </remarks>
+        /// <param name="resourceId">The resource's id.</param>
+        /// <exception cref="GrayMint.Common.ApiClients.ApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task LeaveResourceAsync(string resourceId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
+        {
+            if (resourceId == null)
+                throw new System.ArgumentNullException("resourceId");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("DELETE");
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+                
+                    // Operation Path: "api/team/users/current/resources/{resourceId}"
+                    urlBuilder_.Append("api/team/users/current/resources/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(resourceId, System.Globalization.CultureInfo.InvariantCulture)));
 
                     await PrepareRequestAsync(client_, request_, urlBuilder_, cancellationToken).ConfigureAwait(false);
 
@@ -3809,7 +4140,8 @@ namespace GrayMint.Authorization.Test.WebApiSample.Client
         public Role Role { get; set; } = new Role();
 
         /// <summary>
-        /// When the member first made a request to the resource, in UTC; until then the team sees only their email.
+        /// When the member accepted the role, in UTC. Null while it is an invitation: until it is accepted it gives no
+        /// <br/>permission, and the team sees only the member's email.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("confirmedTime")]
         public System.DateTime? ConfirmedTime { get; set; } = default!;

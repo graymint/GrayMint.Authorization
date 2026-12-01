@@ -115,7 +115,8 @@ public class TeamService(
             IsBot = true
         }, cancellationToken);
 
-        await roleProvider.AddUserRole(roleId: roleId, userId: user.UserId, resourceId: resourceId,
+        // a bot is the team's own, with no one to accept for it
+        await roleProvider.AddUserRole(roleId: roleId, userId: user.UserId, resourceId: resourceId, isAccepted: true,
             cancellationToken: cancellationToken);
 
         var claimIdentity = new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, user.UserId)]);
@@ -149,8 +150,8 @@ public class TeamService(
         return apiKey;
     }
 
-    // the person is on the team at once, with no invitation to accept, which would need an invitation store and an
-    // email server: their profile stays hidden from the team until their first request instead
+    // The person is invited: the role gives nothing until they accept it, signed in (AcceptInvitation), so no email
+    // server is needed; their profile stays hidden from the team until then.
     public async Task<TeamUserRole> AddUserByEmail(string resourceId, string roleId, string email,
         ClaimsPrincipal? caller = null, CancellationToken cancellationToken = default)
     {
@@ -165,8 +166,11 @@ public class TeamService(
         return await AddUser(resourceId, roleId, user.UserId, caller, cancellationToken);
     }
 
-    // takes away the user's other roles on the resource unless AllowUserMultiRole; given the caller, it first
-    // checks their rights over the very roles it takes away, or an admin could strip an owner by a lesser role
+    // Takes away the user's other roles on the resource unless AllowUserMultiRole; given the caller, it first checks
+    // their rights over the very roles it takes away, or an admin could strip an owner by a lesser role. The caller is
+    // the one the request came from; none means the app's own code. The role is an invitation for a person given it by
+    // someone else, and needs no answer from a bot (the team's own), from the person who gives it to themselves, or
+    // from no caller. The change is written whole, and refused where it takes the resource's last owner.
     public async Task<TeamUserRole> AddUser(string resourceId, string roleId, string userId,
         ClaimsPrincipal? caller = null, CancellationToken cancellationToken = default)
     {
@@ -180,27 +184,89 @@ public class TeamService(
         var userRoles = await roleProvider.GetUserRoles(new UserRoleCriteria
             { ResourceId = resourceId, UserId = userId }, cancellationToken);
 
-        if (userRoles.Any(x => x.Role.RoleId == roleId))
+        if (userRoles.Any(x => IsSameId(x.Role.RoleId, roleId)))
             throw new AlreadyExistsException("Users");
 
-        // the roles the new one replaces if MultipleRoles is not allowed
-        var replacedRoles = _teamControllersOptions.AllowUserMultiRole
-            ? []
-            : userRoles.Where(x => x.Role.RoleId != roleId).ToArray();
-
-        if (caller != null)
-            foreach (var userRole in replacedRoles)
-                await VerifyWritePermissionOnRole(caller, resourceId, userRole.Role.RoleId);
-
-        await roleProvider.AddUserRole(resourceId: resourceId, roleId: roleId, userId: userId,
-            cancellationToken: cancellationToken);
-
-        foreach (var userRole in replacedRoles)
-            await RemoveUser(resourceId, userRole.Role.RoleId, userId, cancellationToken);
+        // Without MultipleRoles the new role takes the place of every other the user has there, as they are when the
+        // change is written; the caller must have the rights over each, which the role provider checks on those very
+        // roles.
+        var callerUserId = caller != null ? await authorizationProvider.GetUserId(caller, cancellationToken) : null;
+        await roleProvider.ChangeUserRoles(new UserRoleChange {
+            ResourceId = resourceId,
+            UserId = userId,
+            RemoveOtherRoles = !_teamControllersOptions.AllowUserMultiRole,
+            RemovableRoleIds = caller != null ? await GetWritableRoleIds(caller, resourceId) : null,
+            AddRoleId = roleId,
+            IsAccepted = user.IsBot || caller == null || IsSameId(callerUserId, userId),
+            OwnerRoleIds = await GetOwnerRoleIds(resourceId)
+        }, cancellationToken);
 
         var userRoleList = await GetUserRoles(resourceId: resourceId, roleId: roleId, userId: userId,
             cancellationToken: cancellationToken);
         return userRoleList.Items.Single(x => x.UserId == userId);
+    }
+
+    /// <summary>
+    /// The person's invitations: roles they were given and haven't accepted, which give nothing until they do.
+    /// </summary>
+    public async Task<IReadOnlyList<UserRole>> GetInvitations(string userId, CancellationToken cancellationToken)
+    {
+        var userRoles = await roleProvider.GetUserRoles(new UserRoleCriteria { UserId = userId }, cancellationToken);
+        return userRoles.Where(x => x.ConfirmedTime == null).ToArray();
+    }
+
+    /// <summary>
+    /// The person accepts one of their invitations: that role, on that resource, as it stands. One changed meanwhile (a
+    /// Developer's made an owner's) is a role they were not shown, and is not found.
+    /// </summary>
+    public async Task<UserRole> AcceptInvitation(string resourceId, string roleId, string userId,
+        CancellationToken cancellationToken)
+    {
+        return await roleProvider.AcceptUserRole(resourceId, roleId, userId, cancellationToken)
+               ?? throw new NotExistsException("There is no such invitation.");
+    }
+
+    /// <summary>
+    /// The person declines one of their invitations. Only as it still is: one accepted meanwhile is a role, which
+    /// stays.
+    /// </summary>
+    public async Task DeclineInvitation(string resourceId, string roleId, string userId,
+        CancellationToken cancellationToken)
+    {
+        var removed = await roleProvider.ChangeUserRoles(new UserRoleChange {
+            ResourceId = resourceId,
+            UserId = userId,
+            RemoveRoleIds = [roleId],
+            RemovePendingOnly = true,
+            OwnerRoleIds = await GetOwnerRoleIds(resourceId)
+        }, cancellationToken);
+
+        if (removed.Count == 0)
+            throw new NotExistsException("There is no such invitation.");
+
+        await RemoveUnusedAccount(userId);
+    }
+
+    /// <summary>
+    /// The person leaves the resource's team: every role they have there goes, at once, or none does. The last owner
+    /// can't leave (<see cref="UserRoleChange.LastOwnerMessage"/>); the system's roles are its admins' to change.
+    /// </summary>
+    public async Task LeaveResource(string resourceId, string userId, CancellationToken cancellationToken)
+    {
+        if (resourceId == GetRootResourceId())
+            throw new InvalidOperationException("The system's roles are changed by its admins, not left.");
+
+        var removed = await roleProvider.ChangeUserRoles(new UserRoleChange {
+            ResourceId = resourceId,
+            UserId = userId,
+            RemoveRoleIds = null,
+            OwnerRoleIds = await GetOwnerRoleIds(resourceId)
+        }, cancellationToken);
+
+        if (removed.Count == 0)
+            throw new NotExistsException("You have no role on this resource.");
+
+        await RemoveUnusedAccount(userId);
     }
 
     public Task<User?> FindUserByEmail(string email, CancellationToken cancellationToken)
@@ -314,27 +380,77 @@ public class TeamService(
         };
     }
 
+    /// <summary>
+    /// Takes a role away, refused where it is the resource's last owner's
+    /// (<see cref="UserRoleChange.LastOwnerMessage"/>).
+    /// </summary>
     public async Task RemoveUser(string resourceId, string roleId, string userId, CancellationToken cancellationToken)
     {
-        await roleProvider.RemoveUserRoles(
-            new UserRoleCriteria { ResourceId = resourceId, RoleId = roleId, UserId = userId }, cancellationToken);
+        await roleProvider.ChangeUserRoles(new UserRoleChange {
+            ResourceId = resourceId,
+            UserId = userId,
+            RemoveRoleIds = [roleId],
+            OwnerRoleIds = await GetOwnerRoleIds(resourceId)
+        }, cancellationToken);
 
-        // with its last role goes a bot, or an account an email add made and no one has used; a person who has
-        // signed in keeps theirs, as leaving one team must not delete them
-        var userRoles = await roleProvider.GetUserRoles(new UserRoleCriteria { UserId = userId }, cancellationToken);
+        await RemoveUnusedAccount(userId);
+    }
+
+    // With its user's last role goes a bot, or an account an email add made and no one has used; a person who has
+    // signed in keeps theirs, as leaving one team must not delete them. The role is gone already: the clean-up has a
+    // deadline of its own, whatever the caller does meanwhile.
+    private async Task RemoveUnusedAccount(string userId)
+    {
+        using var finish = new CancellationTokenSource(FinishTimeout);
+        var userRoles = await roleProvider.GetUserRoles(new UserRoleCriteria { UserId = userId }, finish.Token);
         if (userRoles.Count > 0)
             return;
 
         // read, then deleted, left so: a first sign-in, or another team's add, at that very moment can still lose
-        // the account, costing a new sign-up, or a new add (that team keeps a role without a user)
-        var user = await userProvider.Get(userId, cancellationToken);
-        if (user.IsBot || (user.AccessedTime == null && !user.IsEmailVerified))
-            await DeleteUser(userId, cancellationToken);
+        // the account, costing a new sign-up, or a new add; a role that add gave goes with it below
+        var user = await userProvider.Get(userId, finish.Token);
+        if (!user.IsBot && (user.AccessedTime != null || user.IsEmailVerified))
+            return;
+
+        await userProvider.Remove(userId, finish.Token);
+        await RemoveRolesOfDeletedUser(userId, finish.Token);
     }
 
-    public Task DeleteUser(string userId, CancellationToken cancellationToken)
+    // A role given to the user while their account was being deleted (the add read the account just before) is taken
+    // too, so no role of a deleted account is left to count as an owner; one given after this, by an add that read the
+    // account before it went, is the window left, a moment wide.
+    private Task RemoveRolesOfDeletedUser(string userId, CancellationToken cancellationToken)
     {
-        return userProvider.Remove(userId, cancellationToken);
+        return roleProvider.RemoveUserRoles(new UserRoleCriteria { UserId = userId }, cancellationToken);
+    }
+
+    // the roles the caller may give or take on the resource: those with RoleWrite there, and an owner's only with
+    // RoleWriteOwner too
+    private async Task<IReadOnlySet<string>> GetWritableRoleIds(ClaimsPrincipal caller, string resourceId)
+    {
+        var roleIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!await CheckUserPermission(caller, resourceId, RolePermissions.RoleWrite))
+            return roleIds;
+
+        var mayWriteOwners = await CheckUserPermission(caller, resourceId, RolePermissions.RoleWriteOwner);
+        foreach (var role in await roleProvider.GetRoles(resourceId))
+            if (mayWriteOwners || !await IsResourceOwnerRole(resourceId, role.RoleId))
+                roleIds.Add(role.RoleId);
+
+        return roleIds;
+    }
+
+    /// <summary>
+    /// Deletes the account with its roles, where its roles stayed behind before; refused, and nothing removed, when the
+    /// user is a resource's last owner (<see cref="UserRoleChange.LastOwnerMessage"/>).
+    /// </summary>
+    public async Task DeleteUser(string userId, CancellationToken cancellationToken)
+    {
+        await roleProvider.RemoveAllUserRoles(userId, await GetOwnerRoleIds(resourceId: null), cancellationToken);
+
+        using var finish = new CancellationTokenSource(FinishTimeout);
+        await userProvider.Remove(userId, finish.Token);
+        await RemoveRolesOfDeletedUser(userId, finish.Token);
     }
 
     public async Task<IEnumerable<Role>> GetRoles(string resourceId)
@@ -416,51 +532,29 @@ public class TeamService(
     }
 
 
-    // can not change its own owner role unless it has global TeamWrite permission
-    public async Task VerifyAppOwnerPolicy(ClaimsPrincipal caller, string resourceId, string userId,
-        string targetRoleId, bool isAdding, CancellationToken cancellationToken)
+    // how long an account's clean-up may take once its last role is gone: past the caller's own token, so a caller who
+    // goes away leaves no half-made clean-up behind
+    private static readonly TimeSpan FinishTimeout = TimeSpan.FromSeconds(30);
+
+    // The roles that make an owner (those with RoleWriteOwner), which the role provider keeps on every team. The root
+    // has none ("the system resource has no owner"), so its roles keep no such rule; any other resource holds the same
+    // roles, so with no resource given (a user's every role) any id but the root's names them.
+    private async Task<IReadOnlySet<string>> GetOwnerRoleIds(string? resourceId)
     {
-        if (_teamControllersOptions.AllowOwnerSelfRemove)
-            return;
+        var ownerRoleIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (resourceId == GetRootResourceId())
+            return ownerRoleIds;
 
-        // only the caller's own roles, however the id is written
-        var callerUserId = await authorizationProvider.GetUserId(caller, cancellationToken);
-        if (!IsSameUserId(callerUserId, userId))
-            return;
+        resourceId ??= AnyResourceId;
+        foreach (var role in await roleProvider.GetRoles(resourceId))
+            if ((await roleProvider.GetRolePermissions(resourceId, role.RoleId))
+                .Contains(RolePermissions.RoleWriteOwner))
+                ownerRoleIds.Add(role.RoleId);
 
-        var callerUserRoles = await GetUserRoles(resourceId: resourceId, userId: callerUserId,
-            cancellationToken: cancellationToken);
-        if (!await HasOwnerRole(resourceId, callerUserRoles.Items))
-            return;
-
-        var exception =
-            new InvalidOperationException(
-                "You are an owner and cannot give up your owner role yourself. Another owner can remove you or change your role. " +
-                "If you are the only one, make someone else an owner first.");
-
-        var targetRoleIsOwner = await IsResourceOwnerRole(resourceId, targetRoleId);
-
-        // check is owner going to remove himself; newRoleId can be any if AllowMultipleRoles is on because
-        // the old roles won't be changed
-        if (_teamControllersOptions.AllowUserMultiRole) {
-            if (!isAdding && targetRoleIsOwner)
-                throw exception;
-            return;
-        }
-
-        if ((isAdding && !targetRoleIsOwner) || // Owners can't change his role to any other non owner role
-            (!isAdding && targetRoleIsOwner)) // Owners can't remove his owner role
-            throw exception;
+        return ownerRoleIds;
     }
 
-    private async Task<bool> HasOwnerRole(string resourceId, IEnumerable<TeamUserRole> userRoles)
-    {
-        foreach (var userRole in userRoles)
-            if (await IsResourceOwnerRole(resourceId, userRole.Role.RoleId))
-                return true;
-
-        return false;
-    }
+    private const string AnyResourceId = "any";
 
     public string GetRootResourceId()
     {
@@ -468,10 +562,10 @@ public class TeamService(
     }
 
     // a Guid id may be written several ways (upper case, no hyphens); any other id compares as written
-    private static bool IsSameUserId(string? userId1, string userId2)
+    private static bool IsSameId(string? id1, string id2)
     {
-        return Guid.TryParse(userId1, out var guid1) && Guid.TryParse(userId2, out var guid2)
+        return Guid.TryParse(id1, out var guid1) && Guid.TryParse(id2, out var guid2)
             ? guid1 == guid2
-            : userId1 == userId2;
+            : id1 == id2;
     }
 }

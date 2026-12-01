@@ -17,7 +17,7 @@ namespace GrayMint.Authorization.Test.WebApiSampleTest.Tests;
 public class TeamControllerTest : TestBase
 {
     [TestMethod]
-    public async Task Added_person_shows_by_email_until_their_first_request()
+    public async Task Invited_person_shows_by_email_until_they_accept()
     {
         using var testInit = await CreateTestInit();
         var item = await testInit.ItemsClient.CreateByPermissionAsync(testInit.AppId);
@@ -56,9 +56,13 @@ public class TeamControllerTest : TestBase
 
         Assert.HasCount(1, foundByEmail.Items);
 
-        // their first request to the app shows them in full
+        // their request gets nothing until they accept, which shows them in full
         var adminAuthorization = testInit.HttpClient.DefaultRequestHeaders.Authorization;
         testInit.SetApiKey(personApiKey);
+        await TestUtil.AssertApiException(HttpStatusCode.Forbidden,
+            testInit.ItemsClient.GetByPermissionAsync(testInit.AppId, item.ItemId));
+
+        await testInit.TeamClient.AcceptInvitationAsync(testInit.AppResourceId, Roles.AppReader.RoleId);
         await testInit.ItemsClient.GetByPermissionAsync(testInit.AppId, item.ItemId);
         testInit.HttpClient.DefaultRequestHeaders.Authorization = adminAuthorization;
 
@@ -67,7 +71,7 @@ public class TeamControllerTest : TestBase
         Assert.AreEqual("Ada", teamUser.User.FirstName);
         Assert.AreEqual("Lovelace", teamUser.User.LastName);
 
-        // and a role change keeps it so
+        // and a role change keeps it so, with no new invitation
         await testInit.TeamClient.AddUserByEmailAsync(testInit.AppResourceId, Roles.AppWriter.RoleId, email);
         var listedRoles = await testInit.TeamClient.ListUserRolesAsync(testInit.AppResourceId,
             userId: userRole.UserId);
@@ -489,6 +493,8 @@ public class TeamControllerTest : TestBase
         var person = await testInit.TeamClient.AddUserByEmailAsync(testInit.AppResourceId, Roles.AppReader.RoleId, email);
         var botApiKey = await testInit.AddNewBot(Roles.AppReader, setAsCurrent: false);
         var adminAuthorization = testInit.HttpClient.DefaultRequestHeaders.Authorization;
+        testInit.SetApiKey(personApiKey);
+        await testInit.TeamClient.AcceptInvitationAsync(testInit.AppResourceId, Roles.AppReader.RoleId);
         foreach (var apiKey in new[] { personApiKey, botApiKey }) {
             testInit.SetApiKey(apiKey);
             await testInit.ItemsClient.GetByPermissionAsync(testInit.AppId, item.ItemId);

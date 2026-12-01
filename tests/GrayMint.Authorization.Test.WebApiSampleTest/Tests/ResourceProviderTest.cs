@@ -302,7 +302,8 @@ public class ResourceProviderTest : TestBase
 
         // assign role
         var userRoleProvider = testInit.Scope.ServiceProvider.GetRequiredService<IRoleProvider>();
-        await userRoleProvider.AddUserRole(resource2.ResourceId, Roles.AppAdmin.RoleId, user.UserId, TestCt);
+        await userRoleProvider.AddUserRole(resource2.ResourceId, Roles.AppAdmin.RoleId, user.UserId, isAccepted: true,
+            TestCt);
 
         // get user roles
         var userRoles = await userRoleProvider.GetUserRoles(new UserRoleCriteria { UserId = user.UserId }, TestCt);

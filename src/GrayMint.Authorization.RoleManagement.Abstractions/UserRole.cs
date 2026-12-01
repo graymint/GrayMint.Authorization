@@ -19,7 +19,8 @@ public class UserRole
     public required Role Role { get; init; }
 
     /// <summary>
-    /// When the member first made a request to the resource, in UTC; until then the team sees only their email.
+    /// When the member accepted the role, in UTC. Null while it is an invitation: until it is accepted it gives no
+    /// permission, and the team sees only the member's email.
     /// </summary>
     public required DateTime? ConfirmedTime { get; init; }
 }
