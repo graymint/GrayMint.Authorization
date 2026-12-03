@@ -1,3 +1,4 @@
+using GrayMint.Authorization.Authentications.Controllers;
 using GrayMint.Authorization.RoleManagement.ResourceProviders;
 using GrayMint.Authorization.RoleManagement.RoleProviders.Dtos;
 using GrayMint.Authorization.Test.ItemServices;
@@ -23,14 +24,24 @@ public class Program
 
         services.Configure<AppOptions>(builder.Configuration.GetSection("App"));
 
+        // the sign-in endpoints asked for before MVC is set up, for the test of that order
+        if (appOptions.SignIn == SignInRegistration.BeforeMvc)
+            services.AddGrayMintAuthenticationController();
+
         // common services
         services
             .AddGrayMintCommonServices(new RegisterServicesOptions())
             .AddGrayMintOpenApi();
 
-        // authentication & its controller
+        if (appOptions.UseControllersAsServices)
+            services.AddControllers().AddControllersAsServices();
+
+        // authentication, and the sign-in endpoints, which an app asks for on its own
         builder.AddGrayMintCommonAuthorizationForApp(
             GmRole.GetAll(typeof(Roles)));
+
+        if (appOptions.SignIn == SignInRegistration.AfterMvc)
+            services.AddGrayMintAuthenticationController();
 
         // nested resource controller. MUST be after role provider
         if (appOptions.UseResourceProvider)

@@ -49,6 +49,8 @@ A role a person is given by someone else is an invitation: it gives no permissio
 
 Every resource keeps an accepted owner (a role with `RoleWriteOwner`), on it or on a resource above it below the root: its last owner can't leave, be removed, be given a lesser role or be deleted, and makes someone else an owner first, or deletes the resource. Each team change is read and written in one serializable transaction (`IRoleProvider.ChangeUserRoles`), so two at once can't both take the last owner, and a change that is refused leaves every role as it was. The root has no owner, and a resource that has no owner role at all is outside the rule. A team change is never made inside another transaction of the role database (refused): its isolation and commit are its own. The tree is read beside the change, not in its transaction, so move a resource to another parent while its team is quiet, as a migration does; and an account deleted at the very moment someone gives it a role can keep that role, a window a moment wide that the deletion's second sweep of its roles narrows. `TeamService` keeps it, so the app's own calls to it do too; the role provider's primitives under it (`AddUserRole`, `RemoveUserRoles`) don't, as deleting a resource takes its roles with it. Deleting a user takes their roles too.
 
+Upgrading to 6.0: `AddGrayMintCommonAuthorizationForApp` no longer registers GrayMint's sign-in controller (`api/authentication`: sign-in, sign-up, refresh token, the current user, sign out everywhere, and, where the settings allow them, a user's own API key and Google's sign-in), its `AuthenticationService` or its `AuthenticationControllerOptions`. An app that serves any of those endpoints, or injects `AuthenticationService`, calls `services.AddGrayMintAuthenticationController()` once, with its options if it passed any. The call serves every endpoint the settings allow, so an app that wants the service alone serves them too. Without the call GrayMint maps none of the endpoints and registers neither, and it raises no error of its own. `AuthenticationController` is internal now: it can't be subclassed or named, and the call is the only way to serve it. A service that only checks the keys or tokens its callers bring, such as an API for shops, and uses neither the endpoints nor `AuthenticationService`, makes no call and has no public sign-in.
+
 Upgrading to 5.0: a role nobody accepted gives nothing now, where a member's first request used to confirm it. Accept the roles already given once, before 5.0 first starts; run later, this would accept real invitations. Remove the roles of users deleted before 5.0 too, which deleting a user left behind, or an account that is gone would still count as an owner:
 
 ```sql
@@ -93,6 +95,9 @@ services
 builder.AddGrayMintCommonAuthorizationForApp(
     GmRole.GetAll(typeof(Roles)),
     options => options.UseSqlServer(builder.Configuration.GetConnectionString("AppDatabase")));
+
+// Optional: the sign-in endpoints (api/authentication), for an app whose people sign in through it
+services.AddGrayMintAuthenticationController();
 
 // Optional: Register Resource Provider
 if (appOptions.UseResourceProvider)

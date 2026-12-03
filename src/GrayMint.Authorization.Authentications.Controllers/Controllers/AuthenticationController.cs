@@ -11,6 +11,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GrayMint.Authorization.Authentications.Controllers.Controllers;
 
+// Internal, as MVC's own discovery takes public controllers only: an app serves these endpoints only where it calls
+// AddGrayMintAuthenticationController, which adds this type to its controllers.
 /// <summary>
 /// Signing in, and the signed-in user's own account.
 /// </summary>
@@ -22,7 +24,7 @@ namespace GrayMint.Authorization.Authentications.Controllers.Controllers;
 [ApiController]
 [Authorize]
 [Route("/api/authentication")]
-public class AuthenticationController(
+internal class AuthenticationController(
     AuthenticationService authenticationService,
     GrayMintAuthentication grayMintAuthentication)
     : ControllerBase

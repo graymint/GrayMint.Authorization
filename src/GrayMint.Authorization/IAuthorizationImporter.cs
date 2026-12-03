@@ -1,5 +1,4 @@
 ﻿using GrayMint.Authorization.Authentications;
-using GrayMint.Authorization.Authentications.Controllers.Controllers;
 using GrayMint.Authorization.RoleManagement.ResourceProviders;
 using GrayMint.Authorization.RoleManagement.RoleProviders;
 using GrayMint.Authorization.RoleManagement.TeamControllers.Controllers;
@@ -13,6 +12,5 @@ internal interface IAuthorizationImporter
     public RoleProvider RoleProvider { get; set; }
     public TeamControllerBase TeamController { get; set; }
     public GrayMintAuthentication GrayMintAuthentication { get; set; }
-    public AuthenticationController AuthenticationControllerOptions { get; set; }
     public ResourceProvider ResourceProvider { get; set; }
 }

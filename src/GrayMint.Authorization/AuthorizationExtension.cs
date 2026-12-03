@@ -1,5 +1,4 @@
 ﻿using GrayMint.Authorization.Authentications;
-using GrayMint.Authorization.Authentications.Controllers;
 using GrayMint.Authorization.RoleManagement.RoleAuthorizations;
 using GrayMint.Authorization.RoleManagement.RoleProviders;
 using GrayMint.Authorization.RoleManagement.RoleProviders.Dtos;
@@ -74,8 +73,8 @@ public static class AuthorizationExtension
             TeamControllerOptions? teamControllerOptions,
             bool isProduction)
         {
+            // token checking; the sign-in endpoints are the app's own call (AddGrayMintAuthenticationController)
             services
-                .AddGrayMintAuthenticationController()
                 .AddAuthentication()
                 .AddGrayMintAuthentication(authenticationOptions, isProduction);
 
