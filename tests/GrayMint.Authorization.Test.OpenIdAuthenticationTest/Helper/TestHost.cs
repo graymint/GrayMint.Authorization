@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -77,10 +78,27 @@ public sealed class TestHost : IAsyncDisposable
         builder.Services.AddAuthorization();
 
         var app = builder.Build();
+        app.UseGrayMintStepUpChallenge();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapGet("/me", (ClaimsPrincipal user) => Results.Text(user.FindFirstValue(ClaimTypes.NameIdentifier)))
             .RequireAuthorization();
+
+        // an action that needs the level and the recent proof its query names, which may have said something of its
+        // own body first
+        app.MapGet("/fresh", (HttpContext httpContext, ClaimsPrincipal user, string? acr, int? maxAge, string? etag) => {
+            if (etag != null) {
+                httpContext.Response.Headers.ETag = etag;
+                httpContext.Response.Headers.CacheControl = "public, max-age=300";
+                httpContext.Response.ContentLength = 4;
+            }
+
+            new AuthenticationRequirement {
+                Acr = acr, MaxAge = maxAge == null ? null : TimeSpan.FromSeconds(maxAge.Value)
+            }.Ensure(user, DateTimeOffset.UtcNow);
+
+            return Results.Text("met");
+        }).RequireAuthorization();
 
         app.MapPost("/sign-in",
             (HttpRequest request, OpenIdSignInService signInService) => SignIn(request, signInService, isSignUp: false));
@@ -165,6 +183,17 @@ public sealed class TestHost : IAsyncDisposable
     public async Task<HttpResponseMessage> GetMe(string accessToken)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await Client.SendAsync(request, CancellationToken);
+    }
+
+    // the action that needs a level and a recent proof, with the access token given
+    public async Task<HttpResponseMessage> GetFresh(string accessToken, string? acr, int? maxAge, string? etag = null)
+    {
+        var query = new Dictionary<string, string?> { ["acr"] = acr, ["maxAge"] = maxAge?.ToString(), ["etag"] = etag };
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            QueryHelpers.AddQueryString("/fresh", query.Where(x => x.Value != null)));
+
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return await Client.SendAsync(request, CancellationToken);
     }

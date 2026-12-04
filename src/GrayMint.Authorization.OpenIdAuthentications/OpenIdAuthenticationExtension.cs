@@ -3,6 +3,7 @@ using GrayMint.Authorization.OpenIdAuthentications.Persistence;
 using GrayMint.Common.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +51,13 @@ public static class OpenIdAuthenticationExtension
     {
         services.AddDbContext<OpenIdDbContext>(dbOptionsAction);
         return services;
+    }
+
+    // Answers AuthenticationRequirement's refusal as RFC 9470's challenge. After GrayMint's exception handler, which
+    // would answer it first otherwise, without the challenge.
+    public static IApplicationBuilder UseGrayMintStepUpChallenge(this IApplicationBuilder app)
+    {
+        return app.UseMiddleware<StepUpChallengeMiddleware>();
     }
 
     // makes the tables where they are missing; a service whose database login may not, leaves that to its setup

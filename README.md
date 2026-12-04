@@ -233,6 +233,31 @@ services.AddGrayMintOpenIdAuthenticationDb(options => options.UseNpgsql(connecti
       });
   ```
 
+- **An action that needs a stronger or a more recent proof of its person** (RFC 9470's step-up) says so by an
+  `AuthenticationRequirement`: a level (`Acr`, such as `mfa`) and a time (`MaxAge`), read from the `acr` and
+  `auth_time` the provider wrote into the access token. `Ensure` refuses a token short of it, or without them, with
+  `InsufficientUserAuthenticationException`, which `UseGrayMintStepUpChallenge` answers as RFC 9470's challenge: 401,
+  `WWW-Authenticate: Bearer error="insufficient_user_authentication", ..., acr_values="mfa", max_age="300"`, and
+  GrayMint's error with the same `acr_values` and `max_age` in its data, for a browser application, which may not read
+  the header of another origin's answer. The application asks the provider for them (its authorize request's
+  `acr_values` and `max_age`) and calls again with the new token. A phishing-resistant proof (`phr`) meets `mfa`; a
+  level of another name is met by itself alone. The clocks may be a minute apart, so a proof the provider took as
+  recent enough isn't refused again, and one further in the future is no proof. The level and the time come from the
+  principal's own identity, the token the endpoint acts for; `Issuer` names the provider whose word counts where a
+  service takes several. A `MaxAge` of zero takes a token whose `auth_time` is no more than a minute old by this
+  service's clock, more where the provider's clock runs ahead: it is not one proof per action, and a service that wants
+  each action to take its own spends the token's `auth_time` itself. It is no check of who the caller is (a
+  requirement of nothing is met by anyone): the endpoint's own authorization is. The challenge is never cached. The
+  middleware goes after `UseGrayMintExceptionHandler`, which would answer the exception first otherwise.
+
+  ```cs
+  app.UseGrayMintExceptionHandler();
+  app.UseGrayMintStepUpChallenge();
+
+  // in an action
+  new AuthenticationRequirement { Acr = "mfa", MaxAge = TimeSpan.FromMinutes(5) }.Ensure(User, timeProvider.GetUtcNow());
+  ```
+
 ## 🏗 Repo layout & CI
 
 - `src/` — the packable libraries; one shared version and package metadata via
