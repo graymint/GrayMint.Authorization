@@ -187,6 +187,38 @@ public class AccessTokenTest : TestBase
         Assert.IsLessThanOrEqualTo(2, provider.KeyReadCount);
     }
 
+    // Taking a user's ties away ends their sessions at once, though their tie was kept, and with every
+    // provider: their next sign-in ties their account anew, and its tokens are the user's again.
+    [TestMethod]
+    public async Task RemovingAUsersTiesEndsTheirSessionsUntilTheySignInAgain()
+    {
+        using var first = new TestProvider("first");
+        using var second = new TestProvider("second");
+        await using var testHost = await CreateTestHost(new TestHostOptions { Providers = [first, second] });
+        var user = await testHost.CreateUser(Email);
+        var other = await testHost.CreateUser("other@example.com");
+        await testHost.SignIn(first.CreateIdToken(Subject, Email));
+        await testHost.SignIn(second.CreateIdToken(Subject, "other@example.com"));
+
+        // tied, and kept so by the reads
+        using (var response = await testHost.GetMe(first.CreateAccessToken(Subject)))
+            Assert.AreEqual(user.UserId, await response.Content.ReadAsStringAsync());
+
+        await testHost.RemoveUserBindings(user.UserId);
+        using (var response = await testHost.GetMe(first.CreateAccessToken(Subject)))
+            Assert.AreEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+
+        // another user's tie stays
+        using (var response = await testHost.GetMe(second.CreateAccessToken(Subject)))
+            Assert.AreEqual(other.UserId, await response.Content.ReadAsStringAsync());
+
+        // a sign-in ties the account again
+        var signIn = await testHost.SignIn(first.CreateIdToken(Subject, Email));
+        Assert.AreEqual(user.UserId, signIn.UserId);
+        using (var response = await testHost.GetMe(first.CreateAccessToken(Subject)))
+            Assert.AreEqual(user.UserId, await response.Content.ReadAsStringAsync());
+    }
+
     // Each provider's tokens are checked by its own keys alone, and its accounts are its own: the same id at
     // two providers is two accounts.
     [TestMethod]

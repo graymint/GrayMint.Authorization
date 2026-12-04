@@ -81,6 +81,28 @@ public class OptionsTest
         Assert.Throws<InvalidOperationException>(options.Validate);
     }
 
+    // The scheme for the tokens of no provider is of another kind: one of this authentication's own would hand the
+    // request back to it, round and round.
+    [TestMethod]
+    [DataRow("")]
+    [DataRow(" ")]
+    [DataRow(OpenIdAuthenticationDefaults.AuthenticationScheme)]
+    [DataRow(OpenIdAuthenticationDefaults.AuthenticationScheme + ":main")]
+    public void SchemeForOtherTokensIsOfAnotherKind(string scheme)
+    {
+        var options = new OpenIdAuthenticationOptions {
+            Providers = [CreateProvider("main", "https://id.example.com/")],
+            OtherTokensScheme = scheme
+        };
+
+        Assert.Throws<InvalidOperationException>(options.Validate);
+
+        new OpenIdAuthenticationOptions {
+            Providers = [CreateProvider("main", "https://id.example.com/")],
+            OtherTokensScheme = "GrayMint"
+        }.Validate();
+    }
+
     private static OpenIdProviderOptions CreateProvider(string name, string issuer)
     {
         return new OpenIdProviderOptions { Name = name, Issuer = issuer, Audience = "files", ClientIds = ["app"] };

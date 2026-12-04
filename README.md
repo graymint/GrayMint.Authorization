@@ -213,6 +213,25 @@ services.AddGrayMintOpenIdAuthenticationDb(options => options.UseNpgsql(connecti
 - **The tie of a user that was removed is dropped** when its account signs in next, and the account comes
   as for the first time. Left there, it would keep the person out for good, also once they are made a user
   again.
+- **`UserBindingStore.RemoveUser` ends a user's sessions here**: every tie of the user goes, with what the service
+  kept of it, so each of their accounts' access tokens is refused at its next call, and the account's next sign-in
+  ties it anew. It ends nothing at the provider: a token renewed there works again once the person signs in.
+- **A service that also issues tokens of its own**, such as GrayMint's for its machines while its people sign in
+  at the provider, names the scheme that takes them in `OtherTokensScheme` and keeps
+  `OpenIdAuthenticationDefaults.AuthenticationScheme` as its default. A token is handed on by the issuer it
+  names, before anything is checked: one that names a provider is that provider's alone, also when it fails
+  there, and every other token, or a request with none, goes to the named scheme. Each token is checked once,
+  by its own issuer's rules. Without the setting a token of no provider goes to the first provider, which
+  refuses it.
+
+  ```cs
+  services
+      .AddAuthentication(OpenIdAuthenticationDefaults.AuthenticationScheme)
+      .AddGrayMintOpenIdAuthentication(new OpenIdAuthenticationOptions {
+          Providers = [ /* as above */ ],
+          OtherTokensScheme = GrayMintAuthenticationDefaults.AuthenticationScheme
+      });
+  ```
 
 ## 🏗 Repo layout & CI
 

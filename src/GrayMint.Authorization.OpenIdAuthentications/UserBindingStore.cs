@@ -85,6 +85,19 @@ public sealed class UserBindingStore(
         userAuthorizationCache.ClearUserItems(userId);
     }
 
+    // Takes away every tie of the user, which ends their sessions here: each account's access tokens are refused at
+    // their next call, also where this service kept the tie, and the account's next sign-in ties it anew, as the first
+    // one did. For a service that must end a person's sessions, as a support reset of their second factor does.
+    public async Task RemoveUser(string userId, CancellationToken cancellationToken)
+    {
+        var userGuid = Guid.Parse(userId);
+        await dbContext.UserBindings
+            .Where(x => x.UserId == userGuid)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        userAuthorizationCache.ClearUserItems(userId);
+    }
+
     private Task<bool> IsTied(string providerName, string subject, Guid userGuid, CancellationToken cancellationToken)
     {
         return dbContext.UserBindings.AnyAsync(

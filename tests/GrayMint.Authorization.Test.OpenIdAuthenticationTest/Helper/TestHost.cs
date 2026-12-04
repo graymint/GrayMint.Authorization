@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using GrayMint.Authorization.OpenIdAuthentications;
 using GrayMint.Authorization.UserManagement.Abstractions;
@@ -20,6 +21,7 @@ public sealed class TestHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
     private readonly SqliteConnection _connection;
+    private readonly StrongBox<int> _otherSchemeCalls;
 
     public HttpClient Client { get; }
 
@@ -27,10 +29,15 @@ public sealed class TestHost : IAsyncDisposable
     public CancellationToken CancellationToken { get; }
     public IServiceProvider Services => _app.Services;
 
-    private TestHost(WebApplication app, SqliteConnection connection, CancellationToken cancellationToken)
+    // the requests the service's own scheme was handed (TestOtherScheme)
+    public int OtherSchemeCalls => Volatile.Read(ref _otherSchemeCalls.Value);
+
+    private TestHost(WebApplication app, SqliteConnection connection, StrongBox<int> otherSchemeCalls,
+        CancellationToken cancellationToken)
     {
         _app = app;
         _connection = connection;
+        _otherSchemeCalls = otherSchemeCalls;
         CancellationToken = cancellationToken;
         Client = app.GetTestClient();
     }
@@ -52,12 +59,17 @@ public sealed class TestHost : IAsyncDisposable
         builder.Services.AddGrayMintUserProvider(null);
         builder.Services.AddGrayMintUserProviderDb(x => x.UseSqlite(connection));
         builder.Services.AddGrayMintOpenIdAuthenticationDb(x => x.UseSqlite(connection));
-        builder.Services
+        var authentication = builder.Services
             .AddAuthentication(OpenIdAuthenticationDefaults.AuthenticationScheme)
             .AddGrayMintOpenIdAuthentication(new OpenIdAuthenticationOptions {
                 Providers = options.Providers.Select(x => x.CreateOptions()).ToArray(),
-                AllowSelfRegister = options.AllowSelfRegister
+                AllowSelfRegister = options.AllowSelfRegister,
+                OtherTokensScheme = options.OtherScheme == OtherSchemeUse.ForOtherTokens ? TestOtherScheme.Name : null
             });
+
+        var otherSchemeCalls = new StrongBox<int>();
+        if (options.OtherScheme != OtherSchemeUse.None)
+            TestOtherScheme.Add(authentication, otherSchemeCalls);
 
         // before the schemes make the client they read a provider's keys with
         var providerHandler = new TestProviderHandler(options.Providers);
@@ -79,7 +91,7 @@ public sealed class TestHost : IAsyncDisposable
         await app.Services.UseGrayMintUserProvider(cancellationToken);
         await app.Services.UseGrayMintOpenIdAuthentication(cancellationToken);
         await app.StartAsync(cancellationToken);
-        return new TestHost(app, connection, cancellationToken);
+        return new TestHost(app, connection, otherSchemeCalls, cancellationToken);
     }
 
     // a user made by hand, as a service does before the person ever signs in
@@ -113,6 +125,13 @@ public sealed class TestHost : IAsyncDisposable
     {
         await using var scope = Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<IUserProvider>().GetByEmail(email, CancellationToken);
+    }
+
+    // every tie of the user, as a service that ends a person's sessions takes them away
+    public async Task RemoveUserBindings(string userId)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<UserBindingStore>().RemoveUser(userId, CancellationToken);
     }
 
     public async Task RemoveUserBinding(string providerName, string subject, string userId)

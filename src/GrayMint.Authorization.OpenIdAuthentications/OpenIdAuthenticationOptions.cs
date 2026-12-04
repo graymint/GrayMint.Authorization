@@ -11,11 +11,25 @@ public class OpenIdAuthenticationOptions
     // how long an account's user is remembered before it is read again
     public TimeSpan CacheTimeout { get; init; } = TimeSpan.FromMinutes(10);
 
+    // The scheme that takes a token whose issuer is none of the providers', such as the service's own tokens
+    // (GrayMint's) in a service that takes both: each token is then checked once, by its own issuer's scheme.
+    // A token that names a provider is that provider's alone, also when it fails there. Without it, a token of
+    // no provider goes to the first provider, which refuses it.
+    public string? OtherTokensScheme { get; init; }
+
     // A mistake here would only show at the first request, as tokens that are all refused.
     public void Validate()
     {
         if (Providers.Count == 0)
             throw new InvalidOperationException("No OpenID provider is configured.");
+
+        // a scheme of this authentication's own would hand the request back to it, round and round
+        if (OtherTokensScheme != null &&
+            (string.IsNullOrWhiteSpace(OtherTokensScheme) ||
+             OtherTokensScheme.Equals(OpenIdAuthenticationDefaults.AuthenticationScheme, StringComparison.Ordinal) ||
+             OtherTokensScheme.StartsWith(OpenIdAuthenticationDefaults.AuthenticationScheme + ":", StringComparison.Ordinal)))
+            throw new InvalidOperationException(
+                $"The OtherTokensScheme of the OpenID authentication must name a scheme of another kind. It is '{OtherTokensScheme}'.");
 
         foreach (var provider in Providers) {
             if (string.IsNullOrWhiteSpace(provider.Name) || provider.Name.Length > OpenIdProviderOptions.MaxNameLength)

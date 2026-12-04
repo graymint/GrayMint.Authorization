@@ -103,12 +103,16 @@ public static class OpenIdAuthenticationExtension
     }
 
     // The provider that the request's token names, before anything is checked: its scheme does the checking,
-    // by its own keys. A token that names none goes to the first, which refuses it.
+    // by its own keys. A token that names none goes to the scheme for other tokens, or to the first provider,
+    // which refuses it.
     private static string SelectProviderScheme(HttpContext httpContext, OpenIdAuthenticationOptions options)
     {
         var issuer = ReadIssuer(httpContext.Request.Headers.Authorization.ToString());
-        var provider = options.Providers.FirstOrDefault(x => x.Issuer == issuer) ?? options.Providers[0];
-        return OpenIdAuthenticationDefaults.GetProviderScheme(provider.Name);
+        var provider = options.Providers.FirstOrDefault(x => x.Issuer == issuer);
+        if (provider != null)
+            return OpenIdAuthenticationDefaults.GetProviderScheme(provider.Name);
+
+        return options.OtherTokensScheme ?? OpenIdAuthenticationDefaults.GetProviderScheme(options.Providers[0].Name);
     }
 
     private static string? ReadIssuer(string authorization)
