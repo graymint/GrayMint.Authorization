@@ -9,7 +9,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="GrayMint.Common" Version="3.0.12" />
-		<PackageReference Include="GrayMint.Common.OpenApi.ClientGenerator" Version="3.0.12" PrivateAssets="all" />
+		<PackageReference Include="GrayMint.Common" Version="3.0.14" />
+		<PackageReference Include="GrayMint.Common.OpenApi.ClientGenerator" Version="3.0.14" PrivateAssets="all" />
 	</ItemGroup>
 </Project>

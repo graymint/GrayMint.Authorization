@@ -11,8 +11,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="GrayMint.Common.AspNetCore" Version="3.0.12" />
-		<PackageReference Include="GrayMint.Common.OpenApi" Version="3.0.12" />
+		<PackageReference Include="GrayMint.Common.AspNetCore" Version="3.0.14" />
+		<PackageReference Include="GrayMint.Common.OpenApi" Version="3.0.14" />
 		<PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" PrivateAssets="all" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.0" />
