@@ -8,8 +8,8 @@
 
 	<ItemGroup>
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
-		<PackageReference Include="GrayMint.Common.EntityFrameworkCore" Version="3.0.15" />
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+		<PackageReference Include="GrayMint.Common.EntityFrameworkCore" Version="3.0.16" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
 	</ItemGroup>
 
 	<ItemGroup>
