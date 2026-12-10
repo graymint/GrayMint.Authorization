@@ -174,6 +174,27 @@ public class TeamService(
     public async Task<TeamUserRole> AddUser(string resourceId, string roleId, string userId,
         ClaimsPrincipal? caller = null, CancellationToken cancellationToken = default)
     {
+        var addedUserId = await ChangeTeam(resourceId, roleId, userId, caller, cancellationToken);
+        var userRoleList = await GetUserRoles(resourceId: resourceId, roleId: roleId, userId: addedUserId,
+            cancellationToken: cancellationToken);
+        return userRoleList.Items.Single(x => x.UserId == addedUserId);
+    }
+
+    /// <summary>
+    /// <see cref="AddUser"/> for a caller that needs no answer: the same change on the same rules, with nothing read back. The
+    /// role may be an invitation, takes the place of the user's other roles there unless AllowUserMultiRole, and a role the
+    /// user has already is refused (AlreadyExistsException).
+    /// </summary>
+    public Task GiveUserRole(string resourceId, string roleId, string userId,
+        ClaimsPrincipal? caller = null, CancellationToken cancellationToken = default)
+    {
+        return ChangeTeam(resourceId, roleId, userId, caller, cancellationToken);
+    }
+
+    // AddUser's change; answers the user's own id, as the caller may have written it another way
+    private async Task<string> ChangeTeam(string resourceId, string roleId, string userId, ClaimsPrincipal? caller,
+        CancellationToken cancellationToken)
+    {
         var user = await userProvider.Get(userId, cancellationToken);
         if (user.IsBot && !_teamControllersOptions.AllowBotAppOwner && await IsResourceOwnerRole(resourceId, roleId))
             throw new InvalidOperationException("Bot can not be an owner.");
@@ -201,9 +222,7 @@ public class TeamService(
             OwnerRoleIds = await GetOwnerRoleIds(resourceId)
         }, cancellationToken);
 
-        var userRoleList = await GetUserRoles(resourceId: resourceId, roleId: roleId, userId: userId,
-            cancellationToken: cancellationToken);
-        return userRoleList.Items.Single(x => x.UserId == userId);
+        return userId;
     }
 
     /// <summary>
@@ -313,10 +332,12 @@ public class TeamService(
             new UserRoleCriteria { ResourceId = resourceId, RoleId = roleId, UserId = userId }, cancellationToken);
 
         // get users of userRoles; on a resource's team, one who hasn't used it yet shows by email only; users and
-        // roles are matched by lookup, not by scans, so a large team costs no more than its size
+        // roles are matched by lookup, not by scans, so a large team costs no more than its size; no role, no user
         var rolesByUser = userRoleList.ToLookup(x => x.UserId);
-        var userList = await userProvider.GetUsers(search: search, firstName: firstName, lastName: lastName,
-            userIds: userRoleList.Select(x => x.UserId), isBot: isBot, cancellationToken: cancellationToken);
+        var userList = userRoleList.Count == 0
+            ? new ListResult<User> { TotalCount = 0, Items = [] }
+            : await userProvider.GetUsers(search: search, firstName: firstName, lastName: lastName,
+                userIds: userRoleList.Select(x => x.UserId), isBot: isBot, cancellationToken: cancellationToken);
 
         var users = userList.Items
             .Select(x => new {

@@ -163,7 +163,7 @@ public class RoleProvider : IRoleProvider
         if (added != null)
             await _roleDbContext.UserRoles.AddAsync(added, cancellationToken);
 
-        await _roleDbContext.SaveChangesAsync(cancellationToken);
+        await SaveChangeAsync(cancellationToken);
         if (transaction != null)
             await transaction.CommitAsync(cancellationToken);
 
@@ -198,12 +198,26 @@ public class RoleProvider : IRoleProvider
         }
 
         _roleDbContext.UserRoles.RemoveRange(userRows);
-        await _roleDbContext.SaveChangesAsync(cancellationToken);
+        await SaveChangeAsync(cancellationToken);
         if (transaction != null)
             await transaction.CommitAsync(cancellationToken);
 
         _userAuthorizationCache.ClearUserItems(userId);
         return userRows.Select(x => x.ToDto(_roles)).ToArray();
+    }
+
+    // A change's transaction fails whole, and RetryOnConflict decides it again in a new one, so its save keeps no savepoint
+    // to fall back to, whose release costs PostgreSQL a round trip.
+    private async Task SaveChangeAsync(CancellationToken cancellationToken)
+    {
+        var autoSavepoints = _roleDbContext.Database.AutoSavepointsEnabled;
+        _roleDbContext.Database.AutoSavepointsEnabled = false;
+        try {
+            await _roleDbContext.SaveChangesAsync(cancellationToken);
+        }
+        finally {
+            _roleDbContext.Database.AutoSavepointsEnabled = autoSavepoints;
+        }
     }
 
     // Serializable, so two changes that each read "another owner stays" and each take one can't both commit: the
@@ -337,7 +351,7 @@ public class RoleProvider : IRoleProvider
         if (criteria.RoleId != null && roleGuid == null)
             return new ListResult<UserRole> { TotalCount = 0, Items = [] };
 
-        await using var trans = await _roleDbContext.WithNoLockTransaction(cancellationToken);
+        await using var trans = await _roleDbContext.WithNoLockTransactionForRead(cancellationToken);
         var query = _roleDbContext.UserRoles
             .Where(x =>
                 (roleGuid == null || x.RoleId == roleGuid) &&
@@ -389,7 +403,7 @@ public class RoleProvider : IRoleProvider
     {
         return _userAuthorizationCache.GetOrCreateRequiredUserItemAsync<IReadOnlyList<UserRoleModel>>(userId,
             "user-roles", async entry => {
-                await using var trans = await _roleDbContext.WithNoLockTransaction(cancellationToken);
+                await using var trans = await _roleDbContext.WithNoLockTransactionForRead(cancellationToken);
                 var res = await _roleDbContext.UserRoles
                     .Where(x => x.UserId == userGuid)
                     .ToArrayAsync(cancellationToken);

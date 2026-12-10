@@ -43,9 +43,8 @@ public class ResourceProvider(
         var entry = resourceDbContext.Resources.Update(resource.ToModel());
         await resourceDbContext.SaveChangesAsync(cancellationToken);
 
-        // invalidate users in parent sources and destination
-        await ClearResourceCache(effectedResourceIdsDes, cancellationToken);
-        await ClearResourceCache(effectedResourceIdsSrc, cancellationToken);
+        // invalidate users in parent sources and destination, each resource once: the moved one is in both
+        await ClearResourceCache(effectedResourceIdsDes.Union(effectedResourceIdsSrc), cancellationToken);
         return entry.Entity.ToDto();
     }
 
@@ -105,6 +104,10 @@ public class ResourceProvider(
             parentIds.Add(resource.ResourceId);
             if (parentIds.Contains(resource.ParentResourceId))
                 throw new InvalidOperationException("Loop detected in resource hierarchy.");
+
+            // the root is made with the tables, is never removed and has no parent: the walk ends at it unread
+            if (resource.ParentResourceId == AuthorizationConstants.RootResourceId)
+                break;
 
             resource = await Get(resource.ParentResourceId, cancellationToken);
         }

@@ -27,6 +27,16 @@ public class UserDbContext : DbContext
             : null;
     }
 
+    // The library's own reads. PostgreSQL, at its read-committed default, reads uncommitted as committed, a snapshot a
+    // statement, and never blocks a writer, so there such a read is the same with no transaction, whose end costs a round
+    // trip. Under an ambient transaction a read goes as it always did.
+    internal Task<IDbContextTransaction?> WithNoLockTransactionForRead(CancellationToken cancellationToken)
+    {
+        return Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL" && System.Transactions.Transaction.Current == null
+            ? Task.FromResult<IDbContextTransaction?>(null)
+            : WithNoLockTransaction(cancellationToken);
+    }
+
     protected override void ConfigureConventions(
         ModelConfigurationBuilder configurationBuilder)
     {

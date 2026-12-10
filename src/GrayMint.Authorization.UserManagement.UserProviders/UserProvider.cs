@@ -153,7 +153,7 @@ public class UserProvider(
         // differs between providers (SQLite compares case-sensitively)
         var userIdGuids = userIds?.Select(Guid.Parse).ToArray();
 
-        await using var trans = await userDbContext.WithNoLockTransaction(cancellationToken);
+        await using var trans = await userDbContext.WithNoLockTransactionForRead(cancellationToken);
         var query = userDbContext.Users
             .Where(x =>
                 (isBot == null || x.IsBot == isBot) &&
