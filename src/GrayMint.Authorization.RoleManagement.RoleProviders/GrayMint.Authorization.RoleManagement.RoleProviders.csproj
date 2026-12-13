@@ -5,7 +5,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="GrayMint.Common.EntityFrameworkCore" Version="3.0.19" />
+		<PackageReference Include="GrayMint.Common.EntityFrameworkCore" Version="3.0.20" />
 	</ItemGroup>
 
 	<ItemGroup>

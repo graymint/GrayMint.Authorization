@@ -7,8 +7,8 @@
 	</PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="GrayMint.Common.AspNetCore" Version="3.0.19" />
-    <PackageReference Include="GrayMint.Common.OpenApi" Version="3.0.19" />
+    <PackageReference Include="GrayMint.Common.AspNetCore" Version="3.0.20" />
+    <PackageReference Include="GrayMint.Common.OpenApi" Version="3.0.20" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" PrivateAssets="all" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
   </ItemGroup>
