@@ -19,6 +19,10 @@ public class OpenIdProviderOptions
     // asked for by one of them where it says who asked.
     public IReadOnlyList<string> ClientIds { get; init; } = [];
 
+    // It signs people in for tenants too, each under an issuer of its own, which an IOpenIdTenantResolver of the service's finds. An
+    // account of a tenant's is a user of that tenant's, apart from the provider's own.
+    public bool HasTenants { get; init; }
+
     // the ways the provider signs; a token signed in any other way is refused, whatever its key allows
     public IReadOnlyList<string> Algorithms { get; init; } = ["RS256"];
 

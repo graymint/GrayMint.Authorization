@@ -216,6 +216,18 @@ services.AddGrayMintOpenIdAuthenticationDb(options => options.UseNpgsql(connecti
 - **`UserBindingStore.RemoveUser` ends a user's sessions here**: every tie of the user goes, with what the service
   kept of it, so each of their accounts' access tokens is refused at its next call, and the account's next sign-in
   ties it anew. It ends nothing at the provider: a token renewed there works again once the person signs in.
+- **A provider may sign people in for tenants of its own**, as an identity service does that a platform's customers each
+  have a tenant at: each with an issuer and accounts of its own, and the provider's keys, audience and applications.
+  `HasTenants` on the provider turns it on, and the service registers an `IOpenIdTenantResolver`, a singleton, which says for
+  an issuer which tenant it is, as they come and go while the service runs. An issuer it doesn't know is refused, though
+  the provider's keys signed the token.
+  - A tenant's accounts are tied under the tenant's own `Name`, which never changes, also where its issuer does.
+  - They are users of their own: each is kept under its address with the tenant's `UserEmailPrefix` before it, so the same
+    address at the provider or at another tenant is another user. End the prefix in a character that no address has, such as a
+    space. Whoever shows a user's address, or finds one by it, takes the prefix off or puts it before it.
+  - One provider may have tenants, in a service that takes no other tokens (`OtherTokensScheme`): an unknown issuer's token
+    goes to it alone.
+
 - **A service that also issues tokens of its own**, such as GrayMint's for its machines while its people sign in
   at the provider, names the scheme that takes them in `OtherTokensScheme` and keeps
   `OpenIdAuthenticationDefaults.AuthenticationScheme` as its default. A token is handed on by the issuer it

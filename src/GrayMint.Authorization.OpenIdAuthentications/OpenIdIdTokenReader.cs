@@ -11,15 +11,25 @@ namespace GrayMint.Authorization.OpenIdAuthentications;
 // run out, meant for that application and asked for by one of them.
 public sealed class OpenIdIdTokenReader(
     IOptions<OpenIdAuthenticationOptions> options,
-    IOptionsMonitor<JwtBearerOptions> jwtBearerOptions)
+    IOptionsMonitor<JwtBearerOptions> jwtBearerOptions,
+    IServiceProvider serviceProvider)
 {
     // null for anything else than such a token
     public async Task<OpenIdIdentity?> Read(string idToken, CancellationToken cancellationToken)
     {
         var handler = new JsonWebTokenHandler { MapInboundClaims = false };
         var issuer = ReadIssuer(handler, idToken);
-        var provider = options.Value.Providers.FirstOrDefault(x => x.Issuer == issuer);
+        if (issuer == null)
+            return null;
+
+        var provider = options.Value.Providers.FirstOrDefault(x => x.Issuer == issuer) ??
+                       options.Value.Providers.FirstOrDefault(x => x.HasTenants);
+
         if (provider == null)
+            return null;
+
+        var tenant = await OpenIdTenants.Find(serviceProvider, provider, issuer, cancellationToken);
+        if (issuer != provider.Issuer && tenant == null)
             return null;
 
         // the keys the provider's own scheme reads and keeps, so they are asked for in one place
@@ -29,7 +39,9 @@ public sealed class OpenIdIdTokenReader(
                                        $"The OpenID provider '{provider.Name}' has no source of its keys.");
 
         var configuration = await configurationManager.GetConfigurationAsync(cancellationToken);
-        var result = await handler.ValidateTokenAsync(idToken, CreateParameters(provider, configuration.SigningKeys));
+        var result = await handler.ValidateTokenAsync(idToken,
+            CreateParameters(provider, issuer, configuration.SigningKeys));
+
 
         // A provider lists a new key before it signs with it, but this service may not have looked since. The
         // keys are read again behind this request, which is turned away; the person's next try finds them. The
@@ -52,7 +64,8 @@ public sealed class OpenIdIdTokenReader(
             return null;
 
         return new OpenIdIdentity {
-            ProviderName = provider.Name,
+            ProviderName = tenant?.Name ?? provider.Name,
+            UserEmailPrefix = tenant?.UserEmailPrefix ?? "",
             Subject = token.Subject,
             Email = ReadClaim(token, JwtRegisteredClaimNames.Email),
             IsEmailVerified = string.Equals(ReadClaim(token, "email_verified"), "true", StringComparison.OrdinalIgnoreCase),
@@ -60,12 +73,13 @@ public sealed class OpenIdIdTokenReader(
         };
     }
 
-    private static TokenValidationParameters CreateParameters(OpenIdProviderOptions provider,
+    // the issuer is the provider's or its tenant's, as it was found
+    private static TokenValidationParameters CreateParameters(OpenIdProviderOptions provider, string issuer,
         IEnumerable<SecurityKey> signingKeys)
     {
         return new TokenValidationParameters {
             ValidateIssuer = true,
-            ValidIssuer = provider.Issuer,
+            ValidIssuer = issuer,
             ValidateAudience = true,
             ValidAudiences = provider.ClientIds,
 

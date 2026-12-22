@@ -31,6 +31,14 @@ public class OpenIdAuthenticationOptions
             throw new InvalidOperationException(
                 $"The OtherTokensScheme of the OpenID authentication must name a scheme of another kind. It is '{OtherTokensScheme}'.");
 
+        // which of the two an unknown issuer's token is for can't be told before it is checked
+        if (OtherTokensScheme != null && Providers.Any(x => x.HasTenants))
+            throw new InvalidOperationException(
+                "The OpenID authentication takes a provider's tenants or an OtherTokensScheme, not both.");
+
+        if (Providers.Count(x => x.HasTenants) > 1)
+            throw new InvalidOperationException("Only one OpenID provider may have tenants.");
+
         foreach (var provider in Providers) {
             if (string.IsNullOrWhiteSpace(provider.Name) || provider.Name.Length > OpenIdProviderOptions.MaxNameLength)
                 throw new InvalidOperationException(

@@ -93,6 +93,9 @@ public static class OpenIdAuthenticationExtension
             ValidateIssuerSigningKey = true,
             ValidAlgorithms = provider.Algorithms,
 
+            // whether an issuer is a tenant's can only be waited for below, where the token is refused if it is none
+            IssuerValidator = provider.HasTenants ? (issuer, _, _) => issuer : null,
+
             // an ID token of the same provider is signed by the same keys, and is no key to this service
             ValidTypes = [OpenIdAuthenticationDefaults.AccessTokenType],
             ClockSkew = ClockSkew
@@ -103,20 +106,31 @@ public static class OpenIdAuthenticationExtension
                 var principal = context.Principal ??
                                 throw new InvalidOperationException("The checked token has no principal.");
 
+                var issuer = context.SecurityToken.Issuer;
+                var tenant = await OpenIdTenants.Find(context.HttpContext.RequestServices, provider, issuer,
+                    context.HttpContext.RequestAborted);
+
+                if (issuer != provider.Issuer && tenant == null) {
+                    context.Fail("The token's issuer is not the provider, nor a tenant of it.");
+                    return;
+                }
+
                 var resolver = context.HttpContext.RequestServices.GetRequiredService<OpenIdUserResolver>();
-                if (!await resolver.TryResolve(provider.Name, principal, context.HttpContext.RequestAborted))
+                if (!await resolver.TryResolve(tenant?.Name ?? provider.Name, principal, context.HttpContext.RequestAborted))
                     context.Fail("The account is tied to no user of this service.");
             }
         };
     }
 
     // The provider that the request's token names, before anything is checked: its scheme does the checking,
-    // by its own keys. A token that names none goes to the scheme for other tokens, or to the first provider,
-    // which refuses it.
+    // by its own keys. A token that names none goes to the provider that has tenants, to the scheme for other
+    // tokens, or to the first provider, which refuses it.
     private static string SelectProviderScheme(HttpContext httpContext, OpenIdAuthenticationOptions options)
     {
         var issuer = ReadIssuer(httpContext.Request.Headers.Authorization.ToString());
-        var provider = options.Providers.FirstOrDefault(x => x.Issuer == issuer);
+        var provider = options.Providers.FirstOrDefault(x => x.Issuer == issuer) ??
+                       options.Providers.FirstOrDefault(x => x.HasTenants);
+
         if (provider != null)
             return OpenIdAuthenticationDefaults.GetProviderScheme(provider.Name);
 

@@ -54,6 +54,20 @@ public class OptionsTest
             CreateProvider("other", "https://id.example.com/")).Validate());
     }
 
+    // a token of an unknown issuer goes to the one place that may know it
+    [TestMethod]
+    public void TenantsAreOneProvidersAndLeaveNoOtherTokens()
+    {
+        var withTenants = CreateProvider("main", "https://id.example.com/", hasTenants: true);
+        Create(withTenants, CreateProvider("other", "https://other.example.com/")).Validate();
+        Assert.Throws<InvalidOperationException>(() => Create(
+            withTenants, CreateProvider("other", "https://other.example.com/", hasTenants: true)).Validate());
+
+        Assert.Throws<InvalidOperationException>(() => new OpenIdAuthenticationOptions {
+            Providers = [withTenants], OtherTokensScheme = "Own"
+        }.Validate());
+    }
+
     [TestMethod]
     public void ProviderNeedsAWayItSignsAndNoEmptyApplication()
     {
@@ -103,9 +117,11 @@ public class OptionsTest
         }.Validate();
     }
 
-    private static OpenIdProviderOptions CreateProvider(string name, string issuer)
+    private static OpenIdProviderOptions CreateProvider(string name, string issuer, bool hasTenants = false)
     {
-        return new OpenIdProviderOptions { Name = name, Issuer = issuer, Audience = "files", ClientIds = ["app"] };
+        return new OpenIdProviderOptions {
+            Name = name, Issuer = issuer, Audience = "files", ClientIds = ["app"], HasTenants = hasTenants
+        };
     }
 
     private static OpenIdAuthenticationOptions Create(params IReadOnlyList<OpenIdProviderOptions> providers)

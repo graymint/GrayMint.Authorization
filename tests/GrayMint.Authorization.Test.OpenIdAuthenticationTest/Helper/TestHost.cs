@@ -63,10 +63,15 @@ public sealed class TestHost : IAsyncDisposable
         var authentication = builder.Services
             .AddAuthentication(OpenIdAuthenticationDefaults.AuthenticationScheme)
             .AddGrayMintOpenIdAuthentication(new OpenIdAuthenticationOptions {
-                Providers = options.Providers.Select(x => x.CreateOptions()).ToArray(),
+                Providers = options.Providers
+                    .Select((x, index) => x.CreateOptions(hasTenants: index == 0 && options.Tenants != null))
+                    .ToArray(),
                 AllowSelfRegister = options.AllowSelfRegister,
                 OtherTokensScheme = options.OtherScheme == OtherSchemeUse.ForOtherTokens ? TestOtherScheme.Name : null
             });
+
+        if (options.Tenants != null)
+            builder.Services.AddSingleton<IOpenIdTenantResolver>(options.Tenants);
 
         var otherSchemeCalls = new StrongBox<int>();
         if (options.OtherScheme != OtherSchemeUse.None)

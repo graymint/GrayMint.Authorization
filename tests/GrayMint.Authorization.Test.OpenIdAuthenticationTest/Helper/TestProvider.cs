@@ -33,13 +33,14 @@ public sealed class TestProvider : IDisposable
         AddKey();
     }
 
-    public OpenIdProviderOptions CreateOptions()
+    public OpenIdProviderOptions CreateOptions(bool hasTenants = false)
     {
         return new OpenIdProviderOptions {
             Name = Name,
             Issuer = Issuer,
             Audience = ServiceAudience,
-            ClientIds = [ClientId]
+            ClientIds = [ClientId],
+            HasTenants = hasTenants
         };
     }
 
@@ -55,23 +56,26 @@ public sealed class TestProvider : IDisposable
         return new SigningCredentials(CreateSecurityKey(_keys.Count - 1), algorithm);
     }
 
-    public string CreateAccessToken(string subject)
+    // in its own name, or in a tenant's, which it signs with the same keys
+    public string CreateAccessToken(string subject, string? issuer = null)
     {
         return CreateToken(new TestToken {
             Subject = subject,
             Audience = ServiceAudience,
-            Type = OpenIdAuthenticationDefaults.AccessTokenType
+            Type = OpenIdAuthenticationDefaults.AccessTokenType,
+            Issuer = issuer
         });
     }
 
-    public string CreateIdToken(string subject, string? email)
+    public string CreateIdToken(string subject, string? email, string? issuer = null)
     {
         return CreateToken(new TestToken {
             Subject = subject,
             Audience = ClientId,
             Type = "JWT",
             Email = email,
-            IsEmailVerified = true
+            IsEmailVerified = true,
+            Issuer = issuer
         });
     }
 

@@ -51,11 +51,12 @@ public sealed class OpenIdSignInService(
         if (!identity.IsEmailVerified || string.IsNullOrWhiteSpace(identity.Email))
             return Refuse(OpenIdSignInStatus.EmailNotVerified);
 
-        var user = await FindByEmail(identity.Email, cancellationToken);
+        var userEmail = identity.UserEmailPrefix + identity.Email;
+        var user = await FindByEmail(userEmail, cancellationToken);
         if (user == null && !isRegisterAllowed)
             return Refuse(OpenIdSignInStatus.NotRegistered);
 
-        user ??= await Register(identity, identity.Email, cancellationToken);
+        user ??= await Register(identity, userEmail, cancellationToken);
 
         // A locked user is tied to nobody. The account that tried while it was locked would be the user's
         // from the day the lock is taken off, whoever else comes then.

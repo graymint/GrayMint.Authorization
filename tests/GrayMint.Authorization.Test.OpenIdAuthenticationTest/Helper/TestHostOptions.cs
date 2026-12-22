@@ -6,6 +6,9 @@ public sealed class TestHostOptions
     public required IReadOnlyList<TestProvider> Providers { get; init; }
     public bool AllowSelfRegister { get; init; }
 
+    // the tenants of the first provider; none where not set
+    public TestTenantResolver? Tenants { get; init; }
+
     // the service's own tokens beside the providers' (TestOtherScheme)
     public OtherSchemeUse OtherScheme { get; init; }
 }
