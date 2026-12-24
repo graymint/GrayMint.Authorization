@@ -39,6 +39,17 @@ public class OpenIdAuthenticationOptions
         if (Providers.Count(x => x.HasTenants) > 1)
             throw new InvalidOperationException("Only one OpenID provider may have tenants.");
 
+        foreach (var provider in Providers.Where(x => x.HasTenantPerApplication)) {
+            if (provider.HasTenants)
+                throw new InvalidOperationException(
+                    $"The tenants of the OpenID provider '{provider.Name}' are its applications or have issuers of their own, not both.");
+
+            // whose they would be is nobody's to say
+            if (provider.ClientIds.Count > 0)
+                throw new InvalidOperationException(
+                    $"The OpenID provider '{provider.Name}' names ClientIds, but each of its applications is a tenant.");
+        }
+
         foreach (var provider in Providers) {
             if (string.IsNullOrWhiteSpace(provider.Name) || provider.Name.Length > OpenIdProviderOptions.MaxNameLength)
                 throw new InvalidOperationException(

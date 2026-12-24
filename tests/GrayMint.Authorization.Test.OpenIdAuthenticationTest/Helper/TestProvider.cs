@@ -33,14 +33,18 @@ public sealed class TestProvider : IDisposable
         AddKey();
     }
 
+    // each application is a tenant (OpenIdProviderOptions.HasTenantPerApplication)
+    public bool HasTenantPerApplication { get; init; }
+
     public OpenIdProviderOptions CreateOptions(bool hasTenants = false)
     {
         return new OpenIdProviderOptions {
             Name = Name,
             Issuer = Issuer,
             Audience = ServiceAudience,
-            ClientIds = [ClientId],
-            HasTenants = hasTenants
+            ClientIds = HasTenantPerApplication ? [] : [ClientId],
+            HasTenants = hasTenants,
+            HasTenantPerApplication = HasTenantPerApplication
         };
     }
 

@@ -9,6 +9,9 @@ public sealed class TestHostOptions
     // the tenants of the first provider; none where not set
     public TestTenantResolver? Tenants { get; init; }
 
+    // the tenants that applications of the providers are; none where not set
+    public TestApplicationTenantResolver? ApplicationTenants { get; init; }
+
     // the service's own tokens beside the providers' (TestOtherScheme)
     public OtherSchemeUse OtherScheme { get; init; }
 }

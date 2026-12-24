@@ -85,6 +85,11 @@ public static class OpenIdAuthenticationExtension
             ValidateAudience = true,
             ValidAudience = provider.Audience,
 
+            // whether it is a tenant's can only be waited for below, as an issuer
+            AudienceValidator = provider.HasTenantPerApplication
+                ? (audiences, _, _) => OpenIdTenants.FindClientId(provider, audiences) != null
+                : null,
+
             // a name is read to its last letter: with one slash more it is another service's
             IgnoreTrailingSlashWhenValidatingAudience = false,
             ValidateLifetime = true,
@@ -107,11 +112,12 @@ public static class OpenIdAuthenticationExtension
                                 throw new InvalidOperationException("The checked token has no principal.");
 
                 var issuer = context.SecurityToken.Issuer;
+                var audiences = principal.FindAll(JwtRegisteredClaimNames.Aud).Select(x => x.Value);
                 var tenant = await OpenIdTenants.Find(context.HttpContext.RequestServices, provider, issuer,
-                    context.HttpContext.RequestAborted);
+                    OpenIdTenants.FindClientId(provider, audiences), context.HttpContext.RequestAborted);
 
-                if (issuer != provider.Issuer && tenant == null) {
-                    context.Fail("The token's issuer is not the provider, nor a tenant of it.");
+                if (OpenIdTenants.IsRefused(provider, issuer, tenant)) {
+                    context.Fail("The token is of neither the provider nor a tenant of it.");
                     return;
                 }
 

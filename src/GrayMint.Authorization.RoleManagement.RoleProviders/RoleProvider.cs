@@ -404,7 +404,11 @@ public class RoleProvider : IRoleProvider
         return _userAuthorizationCache.GetOrCreateRequiredUserItemAsync<IReadOnlyList<UserRoleModel>>(userId,
             "user-roles", async entry => {
                 await using var trans = await _roleDbContext.WithNoLockTransactionForRead(cancellationToken);
+
+                // Untracked: a context that tracks the rows from an earlier read of its request answers with them as they were
+                // then, and every request would be given that from the cache.
                 var res = await _roleDbContext.UserRoles
+                    .AsNoTracking()
                     .Where(x => x.UserId == userGuid)
                     .ToArrayAsync(cancellationToken);
 
@@ -430,8 +434,12 @@ public class RoleProvider : IRoleProvider
             .SingleOrDefaultAsync(x => x.UserId == userGuid && x.RoleId == roleGuid && x.ResourceId == resourceId &&
                                        x.ConfirmedTime == null, cancellationToken);
 
-        if (userRoleModel == null)
+        // The caller may ask by roles that this process remembers from before another request, or another process, accepted
+        // it: what is remembered goes, or the role would give nothing here until it runs out.
+        if (userRoleModel == null) {
+            _userAuthorizationCache.ClearUserItems(userId);
             return null;
+        }
 
         var confirmedTime = DateTime.UtcNow;
         var updated = await _roleDbContext.UserRoles

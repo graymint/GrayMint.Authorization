@@ -95,6 +95,28 @@ public class OptionsTest
         Assert.Throws<InvalidOperationException>(options.Validate);
     }
 
+    // Applications that are tenants are each found by the service as it runs, so none is named here; and one provider's tenants are
+    // told apart in one way. Several providers may have such applications, as a token names its issuer.
+    [TestMethod]
+    public void ProviderWithATenantPerApplicationNamesNone()
+    {
+        Create(CreatePerApplication("main"), CreatePerApplication("other")).Validate();
+        Create(CreatePerApplication("main"), CreateProvider("other", "https://other.example.com/", hasTenants: true)).Validate();
+        var named = Assert.Throws<InvalidOperationException>(Create(CreatePerApplication("main", clientIds: ["app"])).Validate);
+        Assert.Contains("names ClientIds", named.Message);
+        var both = Assert.Throws<InvalidOperationException>(Create(CreatePerApplication("main", hasTenants: true)).Validate);
+        Assert.Contains("not both", both.Message);
+        return;
+
+        static OpenIdProviderOptions CreatePerApplication(string name, bool hasTenants = false, IReadOnlyList<string>? clientIds = null)
+        {
+            return new OpenIdProviderOptions {
+                Name = name, Issuer = $"https://{name}.example.com/", Audience = "files", ClientIds = clientIds ?? [],
+                HasTenants = hasTenants, HasTenantPerApplication = true
+            };
+        }
+    }
+
     // The scheme for the tokens of no provider is of another kind: one of this authentication's own would hand the
     // request back to it, round and round.
     [TestMethod]

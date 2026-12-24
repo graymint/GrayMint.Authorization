@@ -73,6 +73,9 @@ public sealed class TestHost : IAsyncDisposable
         if (options.Tenants != null)
             builder.Services.AddSingleton<IOpenIdTenantResolver>(options.Tenants);
 
+        if (options.ApplicationTenants != null)
+            builder.Services.AddSingleton<IOpenIdApplicationTenantResolver>(options.ApplicationTenants);
+
         var otherSchemeCalls = new StrongBox<int>();
         if (options.OtherScheme != OtherSchemeUse.None)
             TestOtherScheme.Add(authentication, otherSchemeCalls);

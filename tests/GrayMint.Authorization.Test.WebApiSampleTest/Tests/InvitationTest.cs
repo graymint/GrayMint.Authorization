@@ -1,12 +1,18 @@
+using GrayMint.Authorization.Abstractions;
 using GrayMint.Authorization.RoleManagement.Abstractions;
 using GrayMint.Authorization.RoleManagement.ResourceProviders.Dtos;
+using GrayMint.Authorization.RoleManagement.RoleProviders;
 using GrayMint.Authorization.RoleManagement.RoleProviders.Dtos;
+using GrayMint.Authorization.RoleManagement.RoleProviders.Persistence;
 using GrayMint.Authorization.RoleManagement.TeamControllers.Services;
 using GrayMint.Authorization.Test.WebApiSample.Security;
 using GrayMint.Authorization.Test.WebApiSampleTest.Helper;
+using GrayMint.Authorization.UserManagement.Abstractions;
 using GrayMint.Common.Exceptions;
 using GrayMint.Common.Utils;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ApiKey = GrayMint.Authorization.Test.WebApiSample.Client.ApiKey;
 
 namespace GrayMint.Authorization.Test.WebApiSampleTest.Tests;
@@ -35,6 +41,49 @@ public class InvitationTest : TestBase
         Assert.IsEmpty(await testInit.TeamClient.ListCurrentUserInvitationsAsync());
         Assert.IsNotEmpty(await testInit.TeamClient.ListCurrentUserPermissionsAsync(testInit.AppResourceId));
         Assert.Contains(testInit.AppResourceId, await testInit.TeamClient.ListCurrentUserResourcesAsync());
+    }
+
+    // Of two requests that accept it at once, in one process or two, the later one finds no invitation; the role that its process
+    // remembers as one gives its permissions at that very request.
+    [TestMethod]
+    public async Task Invitation_accepted_elsewhere_gives_at_once()
+    {
+        using var testInit = await CreateTestInit();
+        var user = await testInit.UserProvider.Create(new UserCreateRequest { Email = TestInit.NewEmail() }, TestCt);
+        var services = testInit.Scope.ServiceProvider;
+        var roleProvider = services.GetRequiredService<IRoleProvider>();
+        await roleProvider.AddUserRole(testInit.AppResourceId, Roles.AppReader.RoleId, user.UserId, isAccepted: false, TestCt);
+        Assert.IsEmpty(await roleProvider.GetUserPermissions(testInit.AppResourceId, user.UserId, TestCt));
+
+        await using var otherScope = testInit.WebApp.Services.CreateAsyncScope();
+        using var otherCache = new MemoryCache(new MemoryCacheOptions());
+        var otherProvider = new RoleProvider(otherScope.ServiceProvider.GetRequiredService<RoleDbContext>(),
+            new UserAuthorizationCache(otherCache), services.GetRequiredService<IRoleResourceProvider>(),
+            services.GetRequiredService<IOptions<RoleProviderOptions>>());
+
+        Assert.IsNotNull(await otherProvider.AcceptUserRole(testInit.AppResourceId, Roles.AppReader.RoleId, user.UserId, TestCt));
+        Assert.IsNull(await roleProvider.AcceptUserRole(testInit.AppResourceId, Roles.AppReader.RoleId, user.UserId, TestCt));
+        Assert.IsNotEmpty(await roleProvider.GetUserPermissions(testInit.AppResourceId, user.UserId, TestCt));
+    }
+
+    // A request that read the user's roles before another one accepted the invitation reads them again as they are, once what is
+    // remembered is dropped: kept as it read them first, they would be every request's.
+    [TestMethod]
+    public async Task Roles_read_again_in_one_request_are_as_they_are_now()
+    {
+        using var testInit = await CreateTestInit();
+        var user = await testInit.UserProvider.Create(new UserCreateRequest { Email = TestInit.NewEmail() }, TestCt);
+        var services = testInit.Scope.ServiceProvider;
+        var roleProvider = services.GetRequiredService<IRoleProvider>();
+        await roleProvider.AddUserRole(testInit.AppResourceId, Roles.AppReader.RoleId, user.UserId, isAccepted: false, TestCt);
+        var criteria = new UserRoleCriteria { UserId = user.UserId };
+        await using var requestScope = testInit.WebApp.Services.CreateAsyncScope();
+        var requestProvider = requestScope.ServiceProvider.GetRequiredService<IRoleProvider>();
+        Assert.IsNull((await requestProvider.GetUserRoles(criteria, TestCt)).Single().ConfirmedTime);
+
+        await roleProvider.AcceptUserRole(testInit.AppResourceId, Roles.AppReader.RoleId, user.UserId, TestCt);
+        Assert.IsNotNull((await requestProvider.GetUserRoles(criteria, TestCt)).Single().ConfirmedTime);
+        Assert.IsNotEmpty(await requestProvider.GetUserPermissions(testInit.AppResourceId, user.UserId, TestCt));
     }
 
     [TestMethod]

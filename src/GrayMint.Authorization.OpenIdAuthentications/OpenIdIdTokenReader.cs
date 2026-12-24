@@ -18,19 +18,24 @@ public sealed class OpenIdIdTokenReader(
     public async Task<OpenIdIdentity?> Read(string idToken, CancellationToken cancellationToken)
     {
         var handler = new JsonWebTokenHandler { MapInboundClaims = false };
-        var issuer = ReadIssuer(handler, idToken);
-        if (issuer == null)
+        var uncheckedToken = ReadUnchecked(handler, idToken);
+        if (uncheckedToken == null)
             return null;
 
+        var issuer = uncheckedToken.Issuer;
         var provider = options.Value.Providers.FirstOrDefault(x => x.Issuer == issuer) ??
                        options.Value.Providers.FirstOrDefault(x => x.HasTenants);
 
         if (provider == null)
             return null;
 
-        var tenant = await OpenIdTenants.Find(serviceProvider, provider, issuer, cancellationToken);
-        if (issuer != provider.Issuer && tenant == null)
+        // an ID token is for the application that asked for it, by its client id
+        var clientId = uncheckedToken.Audiences.ToArray() is [{ } audience] ? audience : null;
+        var tenant = await OpenIdTenants.Find(serviceProvider, provider, issuer, clientId, cancellationToken);
+        if (OpenIdTenants.IsRefused(provider, issuer, tenant))
             return null;
+
+        IReadOnlyList<string> clientIds = provider.HasTenantPerApplication && clientId != null ? [clientId] : provider.ClientIds;
 
         // the keys the provider's own scheme reads and keeps, so they are asked for in one place
         var providerScheme = OpenIdAuthenticationDefaults.GetProviderScheme(provider.Name);
@@ -40,8 +45,7 @@ public sealed class OpenIdIdTokenReader(
 
         var configuration = await configurationManager.GetConfigurationAsync(cancellationToken);
         var result = await handler.ValidateTokenAsync(idToken,
-            CreateParameters(provider, issuer, configuration.SigningKeys));
-
+            CreateParameters(provider, issuer, clientIds, configuration.SigningKeys));
 
         // A provider lists a new key before it signs with it, but this service may not have looked since. The
         // keys are read again behind this request, which is turned away; the person's next try finds them. The
@@ -56,7 +60,7 @@ public sealed class OpenIdIdTokenReader(
         if (string.Equals(token.Typ, OpenIdAuthenticationDefaults.AccessTokenType, StringComparison.OrdinalIgnoreCase))
             return null;
 
-        if (!IsAskedForByOwnApplication(token, provider))
+        if (!IsAskedForByOwnApplication(token, clientIds))
             return null;
 
         // an id longer than the protocol allows is no account that could be tied
@@ -73,15 +77,15 @@ public sealed class OpenIdIdTokenReader(
         };
     }
 
-    // the issuer is the provider's or its tenant's, as it was found
+    // the issuer and the applications are the provider's or its tenant's, as it was found
     private static TokenValidationParameters CreateParameters(OpenIdProviderOptions provider, string issuer,
-        IEnumerable<SecurityKey> signingKeys)
+        IReadOnlyList<string> clientIds, IEnumerable<SecurityKey> signingKeys)
     {
         return new TokenValidationParameters {
             ValidateIssuer = true,
             ValidIssuer = issuer,
             ValidateAudience = true,
-            ValidAudiences = provider.ClientIds,
+            ValidAudiences = clientIds,
 
             // a name is read to its last letter: with one slash more it is another application's
             IgnoreTrailingSlashWhenValidatingAudience = false,
@@ -98,19 +102,20 @@ public sealed class OpenIdIdTokenReader(
     // A token says which application asked for it when it is meant for more than one, and may say so
     // anyway. That one must be this service's too: a token another application asked for is not the sign-in
     // of this service's person, though it names one of this service's applications beside its own.
-    private static bool IsAskedForByOwnApplication(JsonWebToken token, OpenIdProviderOptions provider)
+    private static bool IsAskedForByOwnApplication(JsonWebToken token, IReadOnlyList<string> clientIds)
     {
         var authorizedParty = ReadClaim(token, JwtRegisteredClaimNames.Azp);
         return string.IsNullOrEmpty(authorizedParty)
             ? token.Audiences.Count() == 1
-            : provider.ClientIds.Contains(authorizedParty);
+            : clientIds.Contains(authorizedParty);
     }
 
-    // who the token says made it, before anything is checked: only to pick the provider that checks it
-    private static string? ReadIssuer(JsonWebTokenHandler handler, string token)
+    // who the token says made it and for whom, before anything is checked: only to pick the provider that checks it, and what
+    // it is checked for
+    private static JsonWebToken? ReadUnchecked(JsonWebTokenHandler handler, string token)
     {
         try {
-            return handler.CanReadToken(token) ? handler.ReadJsonWebToken(token).Issuer : null;
+            return handler.CanReadToken(token) ? handler.ReadJsonWebToken(token) : null;
         }
         catch (Exception ex) when (ex is ArgumentException or SecurityTokenException) {
             return null;

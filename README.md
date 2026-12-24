@@ -227,6 +227,16 @@ services.AddGrayMintOpenIdAuthenticationDb(options => options.UseNpgsql(connecti
     space. Whoever shows a user's address, or finds one by it, takes the prefix off or puts it before it.
   - One provider may have tenants, in a service that takes no other tokens (`OtherTokensScheme`): an unknown issuer's token
     goes to it alone.
+- **Each application of a provider may be a tenant**, for a platform whose customers' sites share the accounts of one
+  sign-in and must not share its tokens: a person has one account and one password for all of them, and a token of one site
+  is nobody's at another. `HasTenantPerApplication` on the provider turns it on, and the service registers an
+  `IOpenIdApplicationTenantResolver`, a singleton, which says for a client id which tenant it is, or null for none.
+  - An access token is for one site alone, by the audience `<Audience>/<client id>`, and an ID token by its client id. Any
+    other token of the provider is refused, one for the service's plain audience too, and one of another issuer.
+  - The account is a user of its own at each site, tied and kept as above by the tenant's `Name` and `UserEmailPrefix`.
+  - Where each site has a host, let the resolver answer for the request's own site alone: a token of any other is refused
+    there before anything reads it further.
+  - Such a provider names no `ClientIds` and has no `HasTenants`. More than one may be there, each with its own sites.
 
 - **A service that also issues tokens of its own**, such as GrayMint's for its machines while its people sign in
   at the provider, names the scheme that takes them in `OtherTokensScheme` and keeps
